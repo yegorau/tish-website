@@ -32,7 +32,7 @@
 | `cabin-family-lodge-cover` | Каталог, обложка `family-lodge` | 4:3 | 1600×1200 | Семейный лодж, входная группа | Семейный лодж | placeholder | `media/assets/cabins/family-lodge/cover.webp` |
 | `cabin-forest-cube-cover` | Каталог, обложка `forest-cube` | 4:3 | 1600×1200 | Компактный «куб» в лесу | Лесной куб — компактный домик | placeholder | `media/assets/cabins/forest-cube/cover.webp` |
 | `cabin-lake-house-cover` | Каталог, обложка `lake-house` | 4:3 | 1600×1200 | Дом у воды, причал | Дом у озера | placeholder | `media/assets/cabins/lake-house/cover.webp` |
-| `space-about-01` | Главная / «О пространстве» | 16:9 | 1920×1080 | Общий вид территории днём | Территория глэмпинга днём | placeholder | `media/assets/space/about-01.webp` |
+| `about-architecture-main` | Главная / «О пространстве» | 16:9 | 1920×1080 | Архитектурный дом среди хвойного леса, общий план территории | Архитектурный дом на территории глэмпинга среди хвойного леса | placeholder | `media/assets/space/about-01.webp` |
 | `gallery-exterior-01` | Главная / галерея «Экстерьеры» | 3:2 | 1800×1200 | Экстерьер домика, деталь | Фасад домика крупным планом | placeholder | `media/assets/gallery/exterior-01.webp` |
 | `gallery-interior-01` | Главная / галерея «Интерьеры» | 3:2 | 1800×1200 | Интерьер, деталь | Интерьер домика | placeholder | `media/assets/gallery/interior-01.webp` |
 | `gallery-territory-01` | Главная / галерея «Территория» | 3:2 | 1800×1200 | Дорожка между домиками | Аллея на территории | placeholder | `media/assets/gallery/territory-01.webp` |
@@ -51,4 +51,4 @@
 
 - **Manrope** (400/500/800) присутствует в референсе `references/emal-recreation-kit/public/fonts/` с лицензией OFL. Подключение локально — задача этапа 1 (дизайн-токены). Дополнение промежуточных весов — опционально, не блокирует этап 0.
 
-_Обновлено: этап 2, 2026-12-22._
+_Обновлено на этапе 5.1._

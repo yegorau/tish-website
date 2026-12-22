@@ -15,7 +15,7 @@ defineProps<{ label: string }>();
 </template>
 
 <style scoped>
-.media-placeholder { background: var(--color-surface); }
+.media-placeholder { background: var(--media-placeholder-background, var(--color-surface)); }
 
 .media-placeholder__frame {
   position: relative;
@@ -28,7 +28,7 @@ defineProps<{ label: string }>();
   inset: 50% auto auto 50%;
   inline-size: 2.75rem;
   block-size: 1px;
-  background: var(--color-forest);
+  background: var(--media-placeholder-ink, var(--color-forest));
   content: '';
   transform: translate(-50%, -50%);
 }
@@ -41,7 +41,7 @@ defineProps<{ label: string }>();
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border-block-start: 1px solid var(--color-border);
-  color: var(--color-forest);
+  border-block-start: 1px solid var(--media-placeholder-line, var(--color-border));
+  color: var(--media-placeholder-ink, var(--color-forest));
 }
 </style>
