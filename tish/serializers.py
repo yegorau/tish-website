@@ -14,6 +14,7 @@ from tish.models import (
     Amenity,
     Cabin,
     CabinImage,
+    FAQItem,
     GalleryImage,
     Service,
     StayScenario,
@@ -164,6 +165,17 @@ def serialize_gallery_image(image: GalleryImage) -> GalleryImageData:
         alt_text=image.alt_text,
         layout_variant=image.layout_variant,
     )
+
+
+@dataclass(frozen=True)
+class FAQItemData:
+    id: int
+    question: str
+    answer: str
+
+
+def serialize_faq_item(item: FAQItem) -> FAQItemData:
+    return FAQItemData(id=item.pk, question=item.question, answer=item.answer)
 
 
 def _price(value: Decimal | None) -> str | None:

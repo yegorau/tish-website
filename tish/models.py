@@ -413,3 +413,35 @@ class FAQItem(PublishableModel):
 
     def __str__(self) -> str:
         return self.question
+
+
+class BookingRequest(models.Model):
+    class Status(models.TextChoices):
+        NEW = 'new', 'Новая'
+        CONTACTED = 'contacted', 'Связались'
+        CLOSED = 'closed', 'Закрыта'
+
+    name = models.CharField(max_length=120, verbose_name='Имя')
+    phone = models.CharField(max_length=40, verbose_name='Телефон')
+    cabin = models.ForeignKey(
+        Cabin, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Домик'
+    )
+    check_in = models.DateField(null=True, blank=True, verbose_name='Заезд')
+    check_out = models.DateField(null=True, blank=True, verbose_name='Выезд')
+    guests = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(32767)], verbose_name='Количество гостей'
+    )
+    comment = models.TextField(max_length=2000, blank=True, verbose_name='Комментарий')
+    consent = models.BooleanField(verbose_name='Согласие на обработку персональных данных')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Получена')
+    status = models.CharField(
+        max_length=9, choices=Status.choices, default=Status.NEW, verbose_name='Статус'
+    )
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = 'Заявка на проживание'
+        verbose_name_plural = 'Заявки на проживание'
+
+    def __str__(self) -> str:
+        return f'Заявка №{self.pk}'

@@ -11,9 +11,12 @@ import ScenariosSection from '../components/sections/scenarios-section.vue';
 import ServicesSection from '../components/sections/services-section.vue';
 import TerritorySection from '../components/sections/territory-section.vue';
 import GallerySection from '../components/sections/gallery-section.vue';
+import FaqSection from '../components/sections/faq-section.vue';
+import BookingSection from '../components/sections/booking-section.vue';
 import type { CabinCardData, ScenarioListData, ServiceData } from '../types/cabins';
 import type { TerritoryPointData } from '../types/territory';
 import type { GalleryImageData } from '../types/gallery';
+import type { FAQItemData } from '../types/faq';
 
 const props = defineProps<{
   cabins?: CabinCardData[];
@@ -21,6 +24,9 @@ const props = defineProps<{
   services?: ServiceData[];
   territory_points: TerritoryPointData[];
   gallery_images: GalleryImageData[];
+  faq_items: FAQItemData[];
+  booking_action: string;
+  csrf_token: string;
 }>();
 
 const progress = ref(0);
@@ -96,6 +102,8 @@ const branchStyle = computed(() => ({ '--branch-shift': `${progress.value * -8}v
     <ServicesSection :services="props.services ?? []" />
     <TerritorySection :points="props.territory_points" />
     <GallerySection :images="props.gallery_images" />
+    <FaqSection :items="props.faq_items" />
+    <BookingSection :cabins="props.cabins ?? []" :action="props.booking_action" :csrf-token="props.csrf_token" />
   </main>
   <SiteFooter />
 </template>

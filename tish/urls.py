@@ -19,12 +19,13 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path
 
-from tish.views import cabin_detail, cabins_index, healthcheck, index
+from tish.views import booking_request, cabin_detail, cabins_index, healthcheck, index
 
 urlpatterns = [
     path('healthcheck/', healthcheck),
     path('admin/', admin.site.urls),
-    path('', index),
+    path('', index, name='index'),
+    path('booking/request/', booking_request, name='booking_request'),
     path('cabins/', cabins_index, name='cabins'),
     path('cabins/<slug:slug>/', cabin_detail, name='cabin_detail'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

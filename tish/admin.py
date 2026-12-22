@@ -1,9 +1,11 @@
 """Регистрация моделей «ТИШЬ» в стандартной Django Admin."""
 
 from django.contrib import admin
+from django.http import HttpRequest
 
 from tish.models import (
     Amenity,
+    BookingRequest,
     Cabin,
     CabinImage,
     CabinType,
@@ -204,3 +206,15 @@ class FAQItemAdmin(admin.ModelAdmin):
     list_display = ['question', 'is_published', 'sort_order']
     list_filter = ['is_published']
     search_fields = ['question', 'answer']
+
+
+@admin.register(BookingRequest)
+class BookingRequestAdmin(admin.ModelAdmin):
+    list_display = ['id', 'created_at', 'name', 'phone', 'cabin', 'check_in', 'check_out', 'status']
+    list_filter = ['status', 'cabin', 'created_at', 'check_in', 'check_out']
+    search_fields = ['name', 'phone']
+    list_select_related = ['cabin']
+    readonly_fields = ['name', 'phone', 'cabin', 'check_in', 'check_out', 'guests', 'comment', 'consent', 'created_at']
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
