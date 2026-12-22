@@ -40,9 +40,19 @@
 {
   "name": "Tish",            // служебный пропс шаблона (совместимость)
   "cabins": [ /* CabinCardData[] — только опубликованные домики, по sort_order, id */ ],
-  "scenarios": [ /* ScenarioListData[] — только опубликованные сценарии, по sort_order, id (этап 5.2) */ ]
+  "scenarios": [ /* ScenarioListData[] — только опубликованные сценарии, по sort_order, id (этап 5.2) */ ],
+  "services": [ /* ServiceData[] — только опубликованные услуги, по sort_order, id (этап 5.3) */ ]
 }
 ```
+
+- Пропс `services` (этап 5.3) — независимый список всех опубликованных
+  услуг (`Service.objects.published()`, сортировка `sort_order, id` —
+  умолчание модели). Формат элементов — `ServiceData` (см. ниже): `slug`,
+  `name`, `description`, `price` (строка `"3500.00"` или `null`),
+  `price_type` (`fixed` | `per_person` | `per_hour` | `free`), `image_key`,
+  `image_path` (могут быть `""` — frontend показывает медиазаглушку).
+  Форматирование цены (разделители, «₽/час», «По запросу» для `price: null`,
+  «Бесплатно» для `price_type: "free"`) — задача frontend.
 
 ## Маршрут 1: каталог `/cabins/`
 

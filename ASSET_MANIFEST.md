@@ -42,6 +42,9 @@
 | `gallery-territory-01` | Главная / галерея «Территория» | 3:2 | 1800×1200 | Дорожка между домиками | Аллея на территории | placeholder | `media/assets/gallery/territory-01.webp` |
 | `service-breakfast` | Услуги, завтрак | 4:3 | 1600×1200 | Завтрак/корзина у домика | Завтрак у домика | placeholder | `media/assets/services/breakfast.webp` |
 | `service-rental` | Услуги, аренда инвентаря | 4:3 | 1600×1200 | Велосипеды/сапы/лыжи | Прокатный инвентарь | placeholder | `media/assets/services/rental.webp` |
+| `service-chan` | Главная / «Дополнительные услуги», купель-чан | 4:3 | 1600×1200 | Купель-чан с паром на улице, вечер | Купель-чан на дровах | placeholder | `media/assets/services/chan.webp` |
+| `service-campfire-set` | Главная / «Дополнительные услуги», костровый набор | 4:3 | 1600×1200 | Костровая чаша с дровами у домика, вечер | Костровая зона у домика | placeholder | `media/assets/services/campfire-set.webp` |
+| `service-late-checkout` | Главная / «Дополнительные услуги», поздний выезд | 4:3 | 1600×1200 | Утро у домика, чемоданы у террасы, мягкий свет | Позднее утро у домика | placeholder | `media/assets/services/late-checkout.webp` |
 
 ## Правила замены
 

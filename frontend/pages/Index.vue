@@ -8,9 +8,14 @@ import UiContainer from '../components/ui/ui-container.vue';
 import CabinWheel from '../components/cabins/cabin-wheel.vue';
 import AboutSection from '../components/sections/about-section.vue';
 import ScenariosSection from '../components/sections/scenarios-section.vue';
-import type { CabinCardData, ScenarioListData } from '../types/cabins';
+import ServicesSection from '../components/sections/services-section.vue';
+import type { CabinCardData, ScenarioListData, ServiceData } from '../types/cabins';
 
-const props = defineProps<{ cabins?: CabinCardData[]; scenarios?: ScenarioListData[] }>();
+const props = defineProps<{
+  cabins?: CabinCardData[];
+  scenarios?: ScenarioListData[];
+  services?: ServiceData[];
+}>();
 
 const progress = ref(0);
 let frame = 0;
@@ -82,6 +87,7 @@ const branchStyle = computed(() => ({ '--branch-shift': `${progress.value * -8}v
     </div>
     <AboutSection />
     <ScenariosSection :scenarios="props.scenarios ?? []" />
+    <ServicesSection :services="props.services ?? []" />
     <section id="territory" class="territory" data-tone="dark" aria-labelledby="territory-title">
       <UiContainer>
         <p class="teaser__eyebrow">За порогом</p>
