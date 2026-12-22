@@ -10,14 +10,17 @@ import AboutSection from '../components/sections/about-section.vue';
 import ScenariosSection from '../components/sections/scenarios-section.vue';
 import ServicesSection from '../components/sections/services-section.vue';
 import TerritorySection from '../components/sections/territory-section.vue';
+import GallerySection from '../components/sections/gallery-section.vue';
 import type { CabinCardData, ScenarioListData, ServiceData } from '../types/cabins';
 import type { TerritoryPointData } from '../types/territory';
+import type { GalleryImageData } from '../types/gallery';
 
 const props = defineProps<{
   cabins?: CabinCardData[];
   scenarios?: ScenarioListData[];
   services?: ServiceData[];
   territory_points: TerritoryPointData[];
+  gallery_images: GalleryImageData[];
 }>();
 
 const progress = ref(0);
@@ -92,6 +95,7 @@ const branchStyle = computed(() => ({ '--branch-shift': `${progress.value * -8}v
     <ScenariosSection :scenarios="props.scenarios ?? []" />
     <ServicesSection :services="props.services ?? []" />
     <TerritorySection :points="props.territory_points" />
+    <GallerySection :images="props.gallery_images" />
   </main>
   <SiteFooter />
 </template>

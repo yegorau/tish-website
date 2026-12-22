@@ -5,6 +5,45 @@
 ключам (slug / asset_key / key) и не создаёт дубликаты.
 """
 
+GALLERY_IMAGES = [
+    {
+        'image_key': 'gallery-architecture',
+        'title': 'Дом среди сосен',
+        'caption': 'Дом стоит на опушке, в нескольких шагах от леса.',
+        'alt_text': 'Архитектурный дом на опушке соснового леса',
+        'layout_variant': 'wide',
+    },
+    {
+        'image_key': 'gallery-interior',
+        'title': 'Свет внутри',
+        'caption': 'Утренний свет ложится на деревянные стены.',
+        'alt_text': 'Деревянный интерьер домика с панорамным окном',
+        'layout_variant': 'portrait',
+    },
+    {
+        'image_key': 'gallery-forest',
+        'title': 'Тропа к воде',
+        'caption': 'По тропе между соснами можно выйти к берегу.',
+        'alt_text': 'Узкая тропа между соснами по дороге к озеру',
+        'layout_variant': 'portrait',
+    },
+    {
+        'image_key': 'gallery-lake',
+        'title': 'Озеро на рассвете',
+        'caption': 'Утром над водой ещё держится туман.',
+        'alt_text': 'Лесное озеро в утреннем тумане',
+        'layout_variant': 'wide',
+    },
+    {
+        'image_key': 'gallery-evening',
+        'title': 'Когда зажигаются окна',
+        'caption': 'К вечеру терраса освещается тёплым светом из дома.',
+        'alt_text': 'Домик и терраса в тёплом вечернем свете',
+        'layout_variant': 'standard',
+    },
+]
+
+
 CABINS = [
     {
         'slug': 'a-frame',

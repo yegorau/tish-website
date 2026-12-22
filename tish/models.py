@@ -372,6 +372,35 @@ class TerritoryPoint(PublishableModel):
             raise ValidationError(errors)
 
 
+class GalleryImage(PublishableModel):
+    class Layout(models.TextChoices):
+        WIDE = 'wide', 'Широкий (16:9)'
+        PORTRAIT = 'portrait', 'Вертикальный (3:4)'
+        STANDARD = 'standard', 'Стандартный (4:3)'
+
+    title = models.CharField(max_length=120, verbose_name='Название')
+    caption = models.TextField(blank=True, verbose_name='Подпись')
+    image_key = models.SlugField(max_length=80, unique=True, verbose_name='Ключ ассета')
+    image_path = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name='Путь к изображению',
+        help_text='Путь на сайте, например /media/assets/gallery/architecture.webp. '
+        'Пустой путь показывает медиазаглушку.',
+    )
+    alt_text = models.CharField(max_length=255, blank=True, verbose_name='Alt-текст')
+    layout_variant = models.CharField(
+        max_length=8, choices=Layout.choices, default=Layout.STANDARD, verbose_name='Формат кадра'
+    )
+
+    class Meta(PublishableModel.Meta):
+        verbose_name = 'Кадр галереи'
+        verbose_name_plural = 'Галерея'
+
+    def __str__(self) -> str:
+        return self.title
+
+
 class FAQItem(PublishableModel):
     """Вопрос из раздела FAQ / правил."""
 

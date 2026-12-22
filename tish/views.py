@@ -9,10 +9,11 @@ from django.db.models import Prefetch
 from django.http import HttpResponse, JsonResponse
 from inertia import render
 
-from tish.models import Cabin, Service, StayScenario, TerritoryPoint
+from tish.models import Cabin, GalleryImage, Service, SiteSettings, StayScenario, TerritoryPoint
 from tish.serializers import (
     serialize_cabin_card,
     serialize_cabin_detail,
+    serialize_gallery_image,
     serialize_scenario_list,
     serialize_service,
     serialize_territory_point,
@@ -51,7 +52,7 @@ def readiness(request):
 
 
 def index(request):
-    """Главная: Hero + колесо домиков + «О пространстве» + сценарии + услуги + точки территории."""
+    """Главная: Hero, домики, пространство, сценарии, услуги, территория и галерея."""
     cabins = (
         Cabin.objects.published()
         .select_related('cabin_type')
@@ -70,6 +71,10 @@ def index(request):
     territory_points = TerritoryPoint.objects.published().select_related(
         'cabin', 'service'
     )
+    gallery_images = (
+        [] if SiteSettings.objects.filter(key=SiteSettings.KEY, enable_gallery=False).exists()
+        else [asdict(serialize_gallery_image(image)) for image in GalleryImage.objects.published()]
+    )
     return render(
         request,
         'Index',
@@ -81,6 +86,7 @@ def index(request):
             'territory_points': [
                 asdict(serialize_territory_point(p)) for p in territory_points
             ],
+            'gallery_images': gallery_images,
         },
     )
 

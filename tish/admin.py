@@ -8,6 +8,7 @@ from tish.models import (
     CabinImage,
     CabinType,
     FAQItem,
+    GalleryImage,
     Service,
     SiteSettings,
     StayScenario,
@@ -186,6 +187,16 @@ class TerritoryPointAdmin(admin.ModelAdmin):
         ('Связи', {'fields': ['cabin', 'service']}),
         ('Медиа (заглушка)', {'fields': ['asset_key'], 'classes': ['collapse']}),
     ]
+
+
+@admin.register(GalleryImage)
+class GalleryImageAdmin(admin.ModelAdmin):
+    list_display = ['title', 'image_key', 'layout_variant', 'is_published', 'sort_order']
+    list_editable = ['is_published', 'sort_order']
+    list_filter = ['is_published', 'layout_variant']
+    search_fields = ['title', 'caption', 'image_key', 'alt_text']
+    ordering = ['sort_order', 'id']
+    readonly_fields = ['created_at', 'updated_at']
 
 
 @admin.register(FAQItem)

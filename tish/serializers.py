@@ -14,6 +14,7 @@ from tish.models import (
     Amenity,
     Cabin,
     CabinImage,
+    GalleryImage,
     Service,
     StayScenario,
     TerritoryPoint,
@@ -140,6 +141,29 @@ class TerritoryPointData:
     asset_key: str
     cabin: TerritoryCabinData | None
     service: TerritoryServiceData | None
+
+
+@dataclass(frozen=True)
+class GalleryImageData:
+    id: int
+    title: str
+    caption: str
+    image_key: str
+    image_path: str
+    alt_text: str
+    layout_variant: str
+
+
+def serialize_gallery_image(image: GalleryImage) -> GalleryImageData:
+    return GalleryImageData(
+        id=image.pk,
+        title=image.title,
+        caption=image.caption,
+        image_key=image.image_key,
+        image_path=image.image_path,
+        alt_text=image.alt_text,
+        layout_variant=image.layout_variant,
+    )
 
 
 def _price(value: Decimal | None) -> str | None:

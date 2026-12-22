@@ -4,6 +4,8 @@
 дубликаты не создаются.
 """
 
+from argparse import ArgumentParser
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -14,6 +16,7 @@ from tish.models import (
     CabinImage,
     CabinType,
     FAQItem,
+    GalleryImage,
     Service,
     SiteSettings,
     StayScenario,
@@ -22,18 +25,36 @@ from tish.models import (
 
 
 class Command(BaseCommand):
-    help = 'Загружает демонстрационные данные (домики, услуги, сценарии, FAQ, настройки). Идемпотентна.'
+    help = 'Загружает демонстрационные данные. Повторный запуск не создаёт дубликаты.'
+
+    def add_arguments(self, parser: ArgumentParser) -> None:
+        parser.add_argument('--gallery-only', action='store_true', help='Добавить только кадры галереи.')
 
     @transaction.atomic
     def handle(self, *args: object, **options: object) -> None:
-        self._seed_settings()
-        cabins = self._seed_cabins()
-        self._seed_cabin_images(cabins)
-        services = self._seed_services(cabins)
-        self._seed_scenarios(cabins, services)
-        self._seed_faq()
-        self._seed_territory(cabins, services)
+        if not options.get('gallery_only'):
+            self._seed_settings()
+            cabins = self._seed_cabins()
+            self._seed_cabin_images(cabins)
+            services = self._seed_services(cabins)
+            self._seed_scenarios(cabins, services)
+            self._seed_faq()
+            self._seed_territory(cabins, services)
+        self._seed_gallery()
         self.stdout.write(self.style.SUCCESS('Демонстрационные данные загружены.'))
+
+    def _seed_gallery(self) -> None:
+        for index, item in enumerate(demo_data.GALLERY_IMAGES, start=1):
+            GalleryImage.objects.get_or_create(
+                image_key=item['image_key'],
+                defaults={
+                    'title': item['title'],
+                    'caption': item['caption'],
+                    'alt_text': item['alt_text'],
+                    'layout_variant': item['layout_variant'],
+                    'sort_order': index * 10,
+                },
+            )
 
     def _seed_settings(self) -> None:
         SiteSettings.objects.update_or_create(
