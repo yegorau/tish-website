@@ -1,0 +1,67 @@
+/* Match Django's explicit theme selectors; light-dark() follows its color-scheme, including Auto. */
+html:root {
+    --tish-page-bg: light-dark(#F2F1EC, #141A16);
+    --tish-control-border: light-dark(#747A73, #778477);
+
+    --primary: light-dark(#394D40, #405848);
+    --secondary: light-dark(#394D40, #34483B);
+    --primary-fg: #FFFFFF;
+    --accent: #F2F1EC;
+
+    --body-bg: light-dark(#FFFFFF, #1D2720);
+    --body-fg: light-dark(#171B18, #E9EEE6);
+    --body-quiet-color: light-dark(#5D665D, #B3BFB2);
+    --body-medium-color: light-dark(#394D40, #CBD5C9);
+    --body-loud-color: var(--body-fg);
+
+    --header-bg: light-dark(#394D40, #26392E);
+    --header-color: var(--accent);
+    --breadcrumbs-bg: light-dark(#304136, #202F26);
+    --breadcrumbs-fg: #E5E5DC;
+    --breadcrumbs-link-fg: var(--primary-fg);
+
+    --link-fg: light-dark(#394D40, #B4CFAC);
+    --link-hover-color: light-dark(#24392C, #D8E8D2);
+    --link-selected-fg: var(--link-fg);
+
+    --hairline-color: light-dark(#D5D8D0, #354238);
+    --border-color: light-dark(#D5D8D0, #4D5E50);
+    --darkened-bg: light-dark(#F2F1EC, #242E27);
+    --selected-bg: light-dark(#E5E5DC, #2E3D32);
+    --selected-row: light-dark(#DDE7D9, #314437);
+
+    --button-hover-bg: light-dark(#2B3E31, #465E4E);
+    --default-button-bg: light-dark(#304136, #405848);
+    --default-button-hover-bg: var(--button-hover-bg);
+    --close-button-bg: var(--secondary);
+    --close-button-hover-bg: var(--button-hover-bg);
+
+    --error-fg: light-dark(#A12626, #FFABA5);
+    --message-debug-bg: var(--selected-bg);
+    --message-info-bg: light-dark(#E5E5DC, #2E3D32);
+    --message-success-bg: light-dark(#DDE7D9, #314437);
+    --message-warning-bg: light-dark(#F6E7C6, #493A24);
+    --message-error-bg: light-dark(#F8E4E2, #4A2C2A);
+}
+
+body {
+    background-color: var(--tish-page-bg);
+    accent-color: var(--link-fg);
+}
+
+/* Keep form control boundaries distinguishable from their surfaces. */
+input:not([type]),
+input:is([type="text"], [type="password"], [type="email"], [type="url"], [type="number"], [type="tel"], [type="search"]),
+textarea,
+select {
+    border-color: var(--tish-control-border);
+}
+
+/* The built-in widgets use literal gray and white for these surfaces. */
+.stacked ul.selector-chooser {
+    background-color: var(--selected-bg);
+}
+
+.calendar table {
+    background-color: var(--body-bg);
+}

@@ -1,8 +1,12 @@
 import pytest
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
+from django.test import Client
 from django.urls import reverse
 
 from tish.models import (
     Amenity,
+    BookingRequest,
     Cabin,
     CabinImage,
     CabinType,
@@ -22,6 +26,7 @@ def seeded(db):
 
 
 ADMIN_URLS = [
+    'admin:tish_bookingrequest_changelist',
     'admin:tish_cabin_changelist',
     'admin:tish_cabintype_changelist',
     'admin:tish_amenity_changelist',
@@ -29,6 +34,7 @@ ADMIN_URLS = [
     'admin:tish_service_changelist',
     'admin:tish_stayscenario_changelist',
     'admin:tish_faqitem_changelist',
+    'admin:tish_galleryimage_changelist',
     'admin:tish_sitesettings_changelist',
     'admin:tish_territorypoint_changelist',
 ]
@@ -59,6 +65,29 @@ def test_admin_change_page_loads(admin_client, seeded):
         reverse('admin:tish_cabin_change', args=[cabin.pk])
     )
     assert response.status_code == 200
+
+
+def test_admin_booking_request_change_page_loads(admin_client: Client) -> None:
+    booking = BookingRequest.objects.create(name='Гость', phone='+70000000000', guests=2, consent=True)
+    response = admin_client.get(reverse('admin:tish_bookingrequest_change', args=[booking.pk]))
+    assert response.status_code == 200
+    assert 'status' in response.context['adminform'].form.fields
+
+
+def test_admin_index_branding_and_styles(admin_client: Client) -> None:
+    response = admin_client.get(reverse('admin:index'))
+    assert response.status_code == 200
+    assert response.context['site_header'] == 'ТИШЬ — Администрирование'
+    assert response.context['site_title'] == 'ТИШЬ'
+    assert response.context['title'] == 'Управление сайтом'
+
+    css_path = 'css/tish_admin.css'
+    assert finders.find(css_path)
+    html = response.content.decode()
+    assert html.index(static('admin/css/base.css')) < html.index(static('admin/css/dark_mode.css'))
+    assert html.index(static('admin/css/dark_mode.css')) < html.index(static(css_path))
+    assert static('admin/js/theme.js') in html
+    assert 'class="theme-toggle"' in html
 
 
 def test_admin_requires_login(client, seeded):

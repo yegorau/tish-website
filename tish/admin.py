@@ -17,6 +17,10 @@ from tish.models import (
     TerritoryPoint,
 )
 
+admin.site.site_header = 'ТИШЬ — Администрирование'
+admin.site.site_title = 'ТИШЬ'
+admin.site.index_title = 'Управление сайтом'
+
 
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(admin.ModelAdmin):
