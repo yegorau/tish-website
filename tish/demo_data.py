@@ -1,0 +1,299 @@
+"""Демонстрационные данные «ТИШЬ» (SPEC §2).
+
+Названия и slug домиков — из SPEC.md. Цены — тестовые (Cabin.price_is_demo=True).
+Идемпотентность: повторный запуск обновляет существующие записи по естественным
+ключам (slug / asset_key / key) и не создаёт дубликаты.
+"""
+
+CABINS = [
+    {
+        'slug': 'a-frame',
+        'name': 'А-фрейм',
+        'max_guests': 2,
+        'area_sqm': 32,
+        'price_from': '7500.00',
+        'short_description': 'Треугольный дом с панорамным окном во всю стену.',
+        'description': (
+            'Двухэтажный дом треугольной формы. На первом этаже — кухня и lounge-зона, '
+            'на втором — спальня с видом на лес. Печь, терраса, отдельная парковка.'
+        ),
+        'amenities': ['wifi', 'view', 'fire', 'shower', 'kitchen', 'terrace', 'parking'],
+    },
+    {
+        'slug': 'barnhouse',
+        'name': 'Барнхаус',
+        'max_guests': 4,
+        'area_sqm': 48,
+        'price_from': '9800.00',
+        'short_description': 'Светлый дом в стиле амбар с двумя спальнями.',
+        'description': (
+            'Просторный дом с высокими потолками и большими окнами. Две спальни, '
+            'кухня-гостиная, терраса с мангалом. Подходит для семьи или пары пар.'
+        ),
+        'amenities': ['wifi', 'view', 'fire', 'shower', 'kitchen', 'bbq', 'terrace', 'parking'],
+    },
+    {
+        'slug': 'panorama',
+        'name': 'Панорама',
+        'max_guests': 2,
+        'area_sqm': 36,
+        'price_from': '8900.00',
+        'short_description': 'Дом со стеклянным фасадом на опушке.',
+        'description': (
+            'Фасад из панорамного остекления: лес за стеклом из любой точки дома. '
+            'Кровать у окна, дровяная печь, терраса с видом на озеро.'
+        ),
+        'amenities': ['wifi', 'view', 'fire', 'shower', 'kitchen', 'terrace', 'parking'],
+    },
+    {
+        'slug': 'family-lodge',
+        'name': 'Семейный лодж',
+        'max_guests': 6,
+        'area_sqm': 72,
+        'price_from': '14500.00',
+        'short_description': 'Большой лодж для семьи или компании до шести гостей.',
+        'description': (
+            'Три спальни, кухня-гостиная с камином и обеденным столом на восемь персон. '
+            'Своя зона барбекю и места для двух машин.'
+        ),
+        'amenities': [
+            'wifi', 'view', 'fire', 'shower', 'kitchen', 'bbq', 'terrace', 'parking',
+            'conditioner',
+        ],
+    },
+    {
+        'slug': 'forest-cube',
+        'name': 'Лесной куб',
+        'max_guests': 2,
+        'area_sqm': 28,
+        'price_from': '6900.00',
+        'short_description': 'Компактный дом-куб в глубине леса.',
+        'description': (
+            'Минималистичный куб среди сосен. Всё необходимое в компактной планировке: '
+            'спальня, мини-кухня, душ. Терраса на крыше.'
+        ),
+        'amenities': ['wifi', 'view', 'shower', 'kitchen', 'terrace', 'parking'],
+    },
+    {
+        'slug': 'lake-house',
+        'name': 'Дом у воды',
+        'max_guests': 4,
+        'area_sqm': 54,
+        'price_from': '12500.00',
+        'short_description': 'Дом на берегу озера с собственным причалом.',
+        'description': (
+            'Две спальни, гостиная с панорамным окном на воду и терраса у причала. '
+            'На терратуаре — костровая чаша. Сапы и лодка по записи.'
+        ),
+        'amenities': [
+            'wifi', 'view', 'fire', 'shower', 'kitchen', 'bbq', 'terrace', 'parking',
+            'campfire',
+        ],
+    },
+]
+
+AMENITIES = [
+    {'slug': 'wifi', 'name': 'Wi-Fi', 'icon': 'wifi'},
+    {'slug': 'view', 'name': 'Панорамные окна', 'icon': 'view'},
+    {'slug': 'fire', 'name': 'Печь / камин', 'icon': 'fire'},
+    {'slug': 'shower', 'name': 'Душ', 'icon': 'shower'},
+    {'slug': 'kitchen', 'name': 'Кухня', 'icon': 'kitchen'},
+    {'slug': 'bbq', 'name': 'Мангал и барбекю', 'icon': 'bbq'},
+    {'slug': 'parking', 'name': 'Парковка', 'icon': 'parking'},
+    {'slug': 'conditioner', 'name': 'Кондиционер', 'icon': 'conditioner'},
+    {'slug': 'terrace', 'name': 'Терраса', 'icon': 'terrace'},
+    {'slug': 'campfire', 'name': 'Костровая зона', 'icon': 'firewood'},
+]
+
+SERVICES = [
+    {
+        'slug': 'banya',
+        'name': 'Баня',
+        'description': 'Уличная баня на дровах, веник и чай включены. Запись за сутки.',
+        'price': '3500.00',
+        'price_type': 'fixed',
+        'image_key': 'spa-cover',
+        'image_path': 'media/assets/services/spa-cover.webp',
+    },
+    {
+        'slug': 'chan',
+        'name': 'Купель-чан',
+        'description': 'Купель с подогревом на дровах, работает круглый год.',
+        'price': '2500.00',
+        'price_type': 'per_hour',
+    },
+    {
+        'slug': 'breakfast',
+        'name': 'Завтрак у домика',
+        'description': 'Корзина с завтраком к назначенному часу: каша, яйца, выпечка, кофе.',
+        'price': '900.00',
+        'price_type': 'per_person',
+        'image_key': 'service-breakfast',
+        'image_path': 'media/assets/services/breakfast.webp',
+    },
+    {
+        'slug': 'rental',
+        'name': 'Аренда инвентаря',
+        'description': 'Велосипеды, сапы, лыжи и снегоступы в зависимости от сезона.',
+        'price': '500.00',
+        'price_type': 'per_hour',
+        'image_key': 'service-rental',
+        'image_path': 'media/assets/services/rental.webp',
+    },
+    {
+        'slug': 'campfire-set',
+        'name': 'Костровый набор',
+        'description': 'Дрова, розжиг, маршмеллоу и гриль-решётка. Костровая чаша у домика.',
+        'price': '1200.00',
+        'price_type': 'fixed',
+    },
+    {
+        'slug': 'late-checkout',
+        'name': 'Поздний выезд',
+        'description': 'Остаётесь дольше при отсутствии брони на следующие сутки.',
+        'price': '1000.00',
+        'price_type': 'per_hour',
+    },
+]
+
+SCENARIOS = [
+    {
+        'slug': 'for-two',
+        'name': 'Вдвоём у озера',
+        'short_description': 'Тихий уикенд для двоих: панорамные окна, чан и завтрак.',
+        'description': 'Маршрут на два дня: заезд, вечер в чане, завтрак у воды и прогулка по лесной тропе.',
+        'cabins': ['a-frame', 'panorama', 'forest-cube'],
+        'services': ['chan', 'breakfast'],
+    },
+    {
+        'slug': 'family-weekend',
+        'name': 'Семейный уикенд',
+        'short_description': 'Большой дом, завтраки в корзине и инвентарь для всех.',
+        'description': 'Просторные дома для семьи, аренда велосипедов и сапов, баня на вечер.',
+        'cabins': ['family-lodge', 'barnhouse', 'lake-house'],
+        'services': ['breakfast', 'rental'],
+    },
+    {
+        'slug': 'company',
+        'name': 'Компания у костра',
+        'short_description': 'Дома рядом, общая костровая зона и баня на всех.',
+        'description': 'Бронируйте соседние дома, вечером — костровая чаша и баня по записи.',
+        'cabins': ['barnhouse', 'family-lodge', 'lake-house'],
+        'services': ['campfire-set', 'banya'],
+    },
+    {
+        'slug': 'quiet-day',
+        'name': 'Тихий выходной',
+        'short_description': 'Один день без планов: лес, книга, чан и ранний завтрак.',
+        'description': 'Для тех, кто приезжает перезагрузиться: компактный дом, минимум услуг, максимум тишины.',
+        'cabins': ['forest-cube', 'a-frame'],
+        'services': ['breakfast', 'chan'],
+    },
+]
+
+FAQ = [
+    {
+        'question': 'Во сколько заезд и выезд?',
+        'answer': 'Заезд с 15:00, выезд до 12:00. Ранний заезд и поздний выезд — по согласованию и при наличии возможности.',
+    },
+    {
+        'question': 'Можно ли с детьми?',
+        'answer': 'Да, дети любого возраста. В «Семейном лодже» и «Барнхаусе» есть место для детской кроватки — сообщите заранее.',
+    },
+    {
+        'question': 'Можно ли с животными?',
+        'answer': 'Небольших питомцев принимаем по предварительному согласованию. В каждом доме — плед и миска.',
+    },
+    {
+        'question': 'Как работает отмена?',
+        'answer': 'Бесплатная отмена за 7 дней до заезда. Позже удерживается стоимость первых суток. Точные условия подтверждаем при ответе на заявку.',
+    },
+    {
+        'question': 'Есть ли парковка?',
+        'answer': 'У каждого домика — своё парковочное место, у «Семейного лоджа» — два.',
+    },
+    {
+        'question': 'Есть ли кухня?',
+        'answer': 'В каждом доме — мини-кухня с плитой, холодильником и посудой. Мангальная зона — на террасе или у домика.',
+    },
+    {
+        'question': 'Соблюдается ли тишина?',
+        'answer': 'После 23:00 — тихие часы. Громкая музыка и шумные компании за пределами своей террасы не приветствуются.',
+    },
+    {
+        'question': 'Можно ли разводить костёр?',
+        'answer': 'Только в костровых чашах. Костровый набор с дровами можно заказать как дополнительную услугу.',
+    },
+]
+
+SITE_SETTINGS = {
+    'name': 'ТИШЬ',
+    'slogan': 'Архитектура тишины у леса и озера',
+    'description': 'Небольшое пространство отдельных архитектурных домов рядом с лесом и озером.',
+    'phone': '+7 (900) 000-00-00',
+    'email': 'hello@tish.example',
+    'address': 'Ленинградская область, демонстрационная локация',
+    'telegram': '@tish_demo',
+    'whatsapp': '+7 (900) 000-00-00',
+    'meta_title': 'ТИШЬ — глэмпинг в Ленинградской области',
+    'meta_description': 'Отдельные архитектурные дома у леса и озера: А-фрейм, Барнхаус, Панорама. Демонстрационный сайт.',
+}
+
+CABIN_IMAGES = [
+    {
+        'cabin': 'a-frame',
+        'asset_key': 'cabin-a-frame-cover',
+        'file_path': 'media/assets/cabins/a-frame/cover.webp',
+        'alt': 'Домик А-фрейм среди деревьев',
+        'category': 'exterior',
+        'is_cover': True,
+    },
+    {
+        'cabin': 'a-frame',
+        'asset_key': 'cabin-a-frame-interior',
+        'file_path': 'media/assets/cabins/a-frame/interior-01.webp',
+        'alt': 'Интерьер домика с панорамным окном',
+        'category': 'interior',
+        'is_cover': False,
+    },
+    {
+        'cabin': 'barnhouse',
+        'asset_key': 'cabin-barnhouse-cover',
+        'file_path': 'media/assets/cabins/barnhouse/cover.webp',
+        'alt': 'Домик барнхаус',
+        'category': 'exterior',
+        'is_cover': True,
+    },
+    {
+        'cabin': 'panorama',
+        'asset_key': 'cabin-panorama-cover',
+        'file_path': 'media/assets/cabins/panorama/cover.webp',
+        'alt': 'Дом с панорамными окнами',
+        'category': 'exterior',
+        'is_cover': True,
+    },
+    {
+        'cabin': 'family-lodge',
+        'asset_key': 'cabin-family-lodge-cover',
+        'file_path': 'media/assets/cabins/family-lodge/cover.webp',
+        'alt': 'Семейный лодж',
+        'category': 'exterior',
+        'is_cover': True,
+    },
+    {
+        'cabin': 'forest-cube',
+        'asset_key': 'cabin-forest-cube-cover',
+        'file_path': 'media/assets/cabins/forest-cube/cover.webp',
+        'alt': 'Лесной куб — компактный домик',
+        'category': 'exterior',
+        'is_cover': True,
+    },
+    {
+        'cabin': 'lake-house',
+        'asset_key': 'cabin-lake-house-cover',
+        'file_path': 'media/assets/cabins/lake-house/cover.webp',
+        'alt': 'Дом у озера',
+        'category': 'exterior',
+        'is_cover': True,
+    },
+]

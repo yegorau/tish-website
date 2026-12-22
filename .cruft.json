@@ -1,0 +1,27 @@
+{
+  "template": "https://github.com/netstuff/dejavue",
+  "commit": "d9db149ac180a028f6ac9b97c2e9eb5f85452521",
+  "checkout": null,
+  "context": {
+    "cookiecutter": {
+      "_copy_without_render": [
+        "frontend/*"
+      ],
+      "project_name": "Tish",
+      "project_slug": "tish",
+      "description": "Dejavue progressive monolithic app with Django and Vue inside",
+      "domain_name": "tish.ru",
+      "author_name": "Yegor",
+      "author_email": "yegor@tish.ru",
+      "version": "0.1.0",
+      "timezone": "Europe/Moscow",
+      "language": "ru-RU",
+      "frontend": "vue",
+      "docker_registry": "tish",
+      "docker_platform": "linux/amd64",
+      "_template": "https://github.com/netstuff/dejavue",
+      "_commit": "d9db149ac180a028f6ac9b97c2e9eb5f85452521"
+    }
+  },
+  "directory": null
+}

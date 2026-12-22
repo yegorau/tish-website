@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: Manrope;
+  src: url("./assets/fonts/manrope-400.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Manrope;
+  src: url("./assets/fonts/manrope-500.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Manrope;
+  src: url("./assets/fonts/manrope-800.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+
+@theme static {
+  --font-sans: Manrope, Arial, sans-serif;
+  --color-ink: #171B18;
+  --color-paper: #F2F1EC;
+  --color-surface: #E5E5DC;
+  --color-forest: #394D40;
+  --color-dark: #141A16;
+  --color-muted: #747A73;
+  --color-border: #D5D8D0;
+  --color-light: #F8F8F3;
+  --breakpoint-tablet: 44rem;
+  --breakpoint-desktop: 69rem;
+}
+
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+  --gutter: var(--space-6);
+  --section-space: var(--space-16);
+  --container-wide: 90rem;
+  --container-reading: 48rem;
+  --type-display: clamp(2.5rem, 1.15rem + 5.35vw, 6rem);
+  --type-title: clamp(1.875rem, 1.25rem + 2.25vw, 3.75rem);
+  --type-subtitle: clamp(1.375rem, 1.125rem + 0.8vw, 2rem);
+  --type-body: 1rem;
+  --type-label: 0.8125rem;
+
+  --ui-text: var(--color-ink);
+  --ui-secondary: var(--color-forest);
+  --ui-line: var(--color-border);
+  --ui-focus: var(--color-forest);
+  --ui-action: var(--color-forest);
+  --ui-on-action: var(--color-light);
+  --ui-action-hover: var(--color-ink);
+  --ui-hover: var(--color-surface);
+  --ui-disabled: var(--color-surface);
+}
+
+[data-tone="dark"] {
+  color-scheme: dark;
+  --ui-text: var(--color-light);
+  --ui-secondary: var(--color-border);
+  --ui-line: color-mix(in srgb, var(--color-light) 25%, var(--color-dark));
+  --ui-focus: var(--color-light);
+  --ui-action: var(--color-light);
+  --ui-on-action: var(--color-dark);
+  --ui-action-hover: var(--color-border);
+  --ui-hover: var(--color-forest);
+  --ui-disabled: var(--color-forest);
+  color: var(--ui-text);
+  background: var(--color-dark);
+}
+
+@media (width >= theme(--breakpoint-tablet)) {
+  :root { --gutter: var(--space-8); }
+}
+
+@media (width >= theme(--breakpoint-desktop)) {
+  :root {
+    --gutter: var(--space-12);
+    --section-space: var(--space-24);
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--ui-text);
+    font: 400 var(--type-body) / 1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-block-start: var(--space-6);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 4px;
+  }
+
+  ::selection {
+    color: var(--color-light);
+    background: var(--color-forest);
+  }
+}

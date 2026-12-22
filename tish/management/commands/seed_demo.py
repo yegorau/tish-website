@@ -1,0 +1,132 @@
+"""Загрузка демонстрационных данных «ТИШЬ».
+
+Повторный запуск безопасен: записи обновляются по естественным ключам,
+дубликаты не создаются.
+"""
+
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from tish import demo_data
+from tish.models import (
+    Amenity,
+    Cabin,
+    CabinImage,
+    CabinType,
+    FAQItem,
+    Service,
+    SiteSettings,
+    StayScenario,
+)
+
+
+class Command(BaseCommand):
+    help = 'Загружает демонстрационные данные (домики, услуги, сценарии, FAQ, настройки). Идемпотентна.'
+
+    @transaction.atomic
+    def handle(self, *args: object, **options: object) -> None:
+        self._seed_settings()
+        cabins = self._seed_cabins()
+        self._seed_cabin_images(cabins)
+        services = self._seed_services(cabins)
+        self._seed_scenarios(cabins, services)
+        self._seed_faq()
+        self.stdout.write(self.style.SUCCESS('Демонстрационные данные загружены.'))
+
+    def _seed_settings(self) -> None:
+        SiteSettings.objects.update_or_create(
+            key=SiteSettings.KEY, defaults=demo_data.SITE_SETTINGS
+        )
+
+    def _seed_amenities(self) -> dict[str, Amenity]:
+        amenities: dict[str, Amenity] = {}
+        for index, item in enumerate(demo_data.AMENITIES):
+            amenity, _ = Amenity.objects.update_or_create(
+                slug=item['slug'],
+                defaults={'name': item['name'], 'icon': item['icon'], 'sort_order': index},
+            )
+            amenities[item['slug']] = amenity
+        return amenities
+
+    def _seed_cabins(self) -> dict[str, Cabin]:
+        amenities = self._seed_amenities()
+        cabins: dict[str, Cabin] = {}
+        for index, item in enumerate(demo_data.CABINS):
+            cabin_type, _ = CabinType.objects.update_or_create(
+                slug=item['slug'],
+                defaults={'name': item['name'], 'sort_order': index},
+            )
+            cabin, _ = Cabin.objects.update_or_create(
+                slug=item['slug'],
+                defaults={
+                    'cabin_type': cabin_type,
+                    'name': item['name'],
+                    'max_guests': item['max_guests'],
+                    'area_sqm': item['area_sqm'],
+                    'price_from': item['price_from'],
+                    'short_description': item['short_description'],
+                    'description': item['description'],
+                    'sort_order': index,
+                    'price_is_demo': True,
+                },
+            )
+            cabin.amenities.set(amenities[slug] for slug in item['amenities'])
+            cabins[item['slug']] = cabin
+        return cabins
+
+    def _seed_cabin_images(self, cabins: dict[str, Cabin]) -> None:
+        for index, item in enumerate(demo_data.CABIN_IMAGES):
+            CabinImage.objects.update_or_create(
+                asset_key=item['asset_key'],
+                defaults={
+                    'cabin': cabins[item['cabin']],
+                    'file_path': item['file_path'],
+                    'alt': item['alt'],
+                    'category': item['category'],
+                    'is_cover': item['is_cover'],
+                    'sort_order': index,
+                },
+            )
+
+    def _seed_services(self, cabins: dict[str, Cabin]) -> dict[str, Service]:
+        services: dict[str, Service] = {}
+        all_cabins = list(cabins.values())
+        for index, item in enumerate(demo_data.SERVICES):
+            service, _ = Service.objects.update_or_create(
+                slug=item['slug'],
+                defaults={
+                    'name': item['name'],
+                    'description': item['description'],
+                    'price': item['price'],
+                    'price_type': item['price_type'],
+                    'image_key': item.get('image_key', ''),
+                    'image_path': item.get('image_path', ''),
+                    'sort_order': index,
+                },
+            )
+            service.cabins.set(all_cabins)
+            services[item['slug']] = service
+        return services
+
+    def _seed_scenarios(
+        self, cabins: dict[str, Cabin], services: dict[str, Service]
+    ) -> None:
+        for index, item in enumerate(demo_data.SCENARIOS):
+            scenario, _ = StayScenario.objects.update_or_create(
+                slug=item['slug'],
+                defaults={
+                    'name': item['name'],
+                    'short_description': item['short_description'],
+                    'description': item['description'],
+                    'sort_order': index,
+                },
+            )
+            scenario.cabins.set(cabins[slug] for slug in item['cabins'])
+            scenario.services.set(services[slug] for slug in item['services'])
+
+    def _seed_faq(self) -> None:
+        for index, item in enumerate(demo_data.FAQ):
+            FAQItem.objects.update_or_create(
+                question=item['question'],
+                defaults={'answer': item['answer'], 'sort_order': index},
+            )

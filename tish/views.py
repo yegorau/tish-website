@@ -1,0 +1,94 @@
+"""tish base views."""
+
+from dataclasses import dataclass, asdict
+
+from django.db import connection
+from django.db.migrations.loader import MigrationLoader
+from django.db.migrations.recorder import MigrationRecorder
+from django.http import HttpResponse, JsonResponse
+from inertia import render
+
+from tish.models import Cabin
+from tish.serializers import serialize_cabin_card, serialize_cabin_detail
+
+
+def healthcheck(request):
+    """Healthcheck endpoint."""
+    return HttpResponse("ok")
+
+
+def liveness(request):
+    """Liveness probe: process is up and can respond."""
+    return JsonResponse({"status": "alive"})
+
+
+def readiness(request):
+    """Readiness probe: process can serve traffic (DB reachable, migrations applied)."""
+    try:
+        connection.ensure_connection()
+        recorder = MigrationRecorder.Migration.objects
+        applied = set(recorder.values_list('app', 'name'))
+        loader = MigrationLoader(connection)
+        pending = [
+            key for key in loader.graph.leaf_nodes()
+            if key not in applied
+        ]
+        if pending:
+            return JsonResponse(
+                {"status": "not_ready", "error": f"pending migrations: {pending}"},
+                status=503,
+            )
+    except Exception as exc:
+        return JsonResponse({"status": "not_ready", "error": str(exc)}, status=503)
+    return JsonResponse({"status": "ready"})
+
+
+def index(request):
+    """Главная страница: Hero + интерактивное колесо выбора домиков."""
+    cabins = (
+        Cabin.objects.published()
+        .select_related('cabin_type')
+        .prefetch_related('images', 'amenities')
+    )
+    return render(
+        request,
+        'Index',
+        props={
+            'name': 'Tish',
+            'cabins': [asdict(serialize_cabin_card(cabin)) for cabin in cabins],
+        },
+    )
+
+
+def cabins_index(request):
+    """Каталог домиков: карточки всех опубликованных домов."""
+    cabins = (
+        Cabin.objects.published()
+        .select_related('cabin_type')
+        .prefetch_related('images', 'amenities')
+    )
+    return render(
+        request,
+        'Cabins/Index',
+        props={'cabins': [asdict(serialize_cabin_card(cabin)) for cabin in cabins]},
+    )
+
+
+def cabin_detail(request, slug: str):
+    """Страница домика. Неизвестный или неопубликованный slug → 404."""
+    cabin = (
+        Cabin.objects.published()
+        .select_related('cabin_type')
+        .prefetch_related('images', 'amenities', 'services', 'scenarios')
+        .filter(slug=slug)
+        .first()
+    )
+    if cabin is None:
+        response = render(request, 'Errors/NotFound', props={'slug': slug})
+        response.status_code = 404
+        return response
+    return render(
+        request,
+        'Cabins/Show',
+        props={'cabin': asdict(serialize_cabin_detail(cabin))},
+    )

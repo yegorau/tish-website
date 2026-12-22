@@ -1,0 +1,172 @@
+"""Сериализация моделей в Inertia-пропсы.
+
+Контракт данных для frontend описан в docs/FRONTEND_DATA_CONTRACT.md.
+Только опубликованные связанные сущности (Amenity, Service, StayScenario)
+попадают в пропсы; CabinImage публикации не имеет и передаётся целиком.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from django.urls import reverse
+
+from tish.models import Amenity, Cabin, CabinImage, Service, StayScenario
+
+
+@dataclass(frozen=True)
+class AmenityData:
+    slug: str
+    name: str
+    icon: str
+
+
+@dataclass(frozen=True)
+class CabinTypeData:
+    slug: str
+    name: str
+
+
+@dataclass(frozen=True)
+class ImageData:
+    asset_key: str
+    file_path: str
+    alt: str
+    category: str
+    is_cover: bool
+
+
+@dataclass(frozen=True)
+class ServiceData:
+    slug: str
+    name: str
+    description: str
+    price: str | None  # десятичная строка "3500.00" или None
+    price_type: str  # fixed | per_person | per_hour | free
+    image_key: str
+    image_path: str
+
+
+@dataclass(frozen=True)
+class ScenarioData:
+    slug: str
+    name: str
+    short_description: str
+    description: str
+    image_key: str
+    image_path: str
+
+
+@dataclass(frozen=True)
+class CabinCardData:
+    """Карточка домика для каталога /cabins/."""
+
+    slug: str
+    name: str
+    short_description: str
+    max_guests: int
+    area_sqm: int | None
+    price_from: str | None  # десятичная строка "7500.00" или None
+    price_is_demo: bool
+    url: str
+    cabin_type: CabinTypeData
+    cover: ImageData | None
+    amenities: list[AmenityData]
+
+
+@dataclass(frozen=True)
+class CabinDetailData(CabinCardData):
+    """Страница домика /cabins/<slug>/."""
+
+    description: str
+    images: list[ImageData]
+    services: list[ServiceData]
+    scenarios: list[ScenarioData]
+    meta_title: str
+    meta_description: str
+
+
+def _price(value: Decimal | None) -> str | None:
+    return str(value) if value is not None else None
+
+
+def serialize_amenity(amenity: Amenity) -> AmenityData:
+    return AmenityData(slug=amenity.slug, name=amenity.name, icon=amenity.icon)
+
+
+def serialize_image(image: CabinImage) -> ImageData:
+    return ImageData(
+        asset_key=image.asset_key,
+        file_path=image.file_path,
+        alt=image.alt,
+        category=image.category,
+        is_cover=image.is_cover,
+    )
+
+
+def serialize_service(service: Service) -> ServiceData:
+    return ServiceData(
+        slug=service.slug,
+        name=service.name,
+        description=service.description,
+        price=_price(service.price),
+        price_type=service.price_type,
+        image_key=service.image_key,
+        image_path=service.image_path,
+    )
+
+
+def serialize_scenario(scenario: StayScenario) -> ScenarioData:
+    return ScenarioData(
+        slug=scenario.slug,
+        name=scenario.name,
+        short_description=scenario.short_description,
+        description=scenario.description,
+        image_key=scenario.image_key,
+        image_path=scenario.image_path,
+    )
+
+
+def _cover(cabin: Cabin) -> ImageData | None:
+    image = next((img for img in cabin.images.all() if img.is_cover), None)
+    return serialize_image(image) if image is not None else None
+
+
+def serialize_cabin_card(cabin: Cabin) -> CabinCardData:
+    return CabinCardData(
+        slug=cabin.slug,
+        name=cabin.name,
+        short_description=cabin.short_description,
+        max_guests=cabin.max_guests,
+        area_sqm=cabin.area_sqm,
+        price_from=_price(cabin.price_from),
+        price_is_demo=cabin.price_is_demo,
+        url=reverse('cabin_detail', kwargs={'slug': cabin.slug}),
+        cabin_type=CabinTypeData(slug=cabin.cabin_type.slug, name=cabin.cabin_type.name),
+        cover=_cover(cabin),
+        amenities=[serialize_amenity(a) for a in cabin.amenities.all() if a.is_published],
+    )
+
+
+def serialize_cabin_detail(cabin: Cabin) -> CabinDetailData:
+    card = serialize_cabin_card(cabin)
+    return CabinDetailData(
+        slug=card.slug,
+        name=card.name,
+        short_description=card.short_description,
+        max_guests=card.max_guests,
+        area_sqm=card.area_sqm,
+        price_from=card.price_from,
+        price_is_demo=card.price_is_demo,
+        url=card.url,
+        cabin_type=card.cabin_type,
+        cover=card.cover,
+        amenities=card.amenities,
+        description=cabin.description,
+        images=[serialize_image(img) for img in cabin.images.all()],
+        services=[serialize_service(s) for s in cabin.services.filter(is_published=True)],
+        scenarios=[
+            serialize_scenario(s) for s in cabin.scenarios.filter(is_published=True)
+        ],
+        meta_title=cabin.meta_title,
+        meta_description=cabin.meta_description,
+    )

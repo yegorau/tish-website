@@ -1,0 +1,54 @@
+# ASSET_MANIFEST.md — манифест медиа-слотов «ТИШЬ»
+
+Ведётся с этапа 0 согласно `SPEC.md` §10. Все изображения — **подписанные заглушки** до отдельной поставки. Генерация художественных изображений кодовым агентом запрещена: художественная графика создаётся отдельно (ChatGPT) после согласования композиции, кодовый агент только интегрирует готовые файлы.
+
+Поля: `id` — стабильный ключ; `usage` — секция/компонент; `aspect_ratio` — соотношение сторон; `recommended_resolution` — ориентир размера; `description` — что будет создано отдельно; `alt` — текст доступности; `status` — `placeholder` / `ready` / `integrated`; `file_path` — путь для последующей замены.
+
+Статусы на момент этапа 0: все слоты `placeholder`, файлов ещё нет — пути `file_path` зарезервированы (корень поставки медиа уточняется на этапе 2 при настройке media storage).
+
+## Ключи первой очереди (по SPEC §10)
+
+| id | usage | aspect_ratio | recommended_resolution | description | alt | status | file_path |
+|---|---|---|---|---|---|---|---|
+| `hero-background` | Главная / Hero, фоновая сцена | 16:9 | 2560×1440 | Спокойный вечерний лесной пейзаж с озером, дымкой, премиальная сдержанная цветокоррекция под токены `--color-forest`/`--color-dark` | Лес и озеро в вечернем свете у глэмпинга | placeholder | `media/assets/hero/background.webp` |
+| `hero-cabin-object` | Главная / Hero, предметный слой (домик) | 3:4 | 1200×1600 | Архитектурный домик (А-фрейм) изолированно, вечерний свет из окон, прозрачный/тёмный фон для послойной композиции | Домик А-фрейм с тёплым светом в окнах | placeholder | `media/assets/hero/cabin-object.webp` |
+| `hero-pine-branch` | Главная / Hero, декоративный слой | 1:1 | 1000×1000 | Ветка сосны/ели, силуэт, для глубины слоёв hero-сцены | Ветка хвойного дерева | placeholder | `media/assets/hero/pine-branch.webp` |
+| `cabin-a-frame-cover` | Каталог и карточка домика `a-frame`, обложка | 4:3 | 1600×1200 | Экстерьер А-фрейма среди леса, дневной свет | Домик А-фрейм среди деревьев | placeholder | `media/assets/cabins/a-frame/cover.webp` |
+| `cabin-a-frame-interior` | Страница домика `a-frame`, галерея интерьера | 4:3 | 1600×1200 | Интерьер: панорамное окно, дерево, минимализм | Интерьер домика с панорамным окном | placeholder | `media/assets/cabins/a-frame/interior-01.webp` |
+| `territory-map` | Главная / секция «Территория», подложка схемы | 16:9 | 1920×1080 | Стилизованная топо-подложка территории (не геокарта): лес, озеро, дорожки — подложка под SVG-точки | Схема территории глэмпинга | placeholder | `media/assets/territory/map-base.webp` |
+| `spa-cover` | Главная / «Дополнительные услуги», баня/чан | 4:3 | 1600×1200 | Баня или чан на улице, вечер, пар | Уличная баня вечером | placeholder | `media/assets/services/spa-cover.webp` |
+| `gallery-evening-01` | Главная / галерея, группа «Вечер» | 3:2 | 1800×1200 | Вечерняя атмосфера: костровая зона/подсветка домиков | Вечер на территории глэмпинга | placeholder | `media/assets/gallery/evening-01.webp` |
+
+## Hero-слои этапа 2
+
+В сцене Hero зарезервированы независимые placeholder-слои `hero-cabin-object`, `hero-pine-branch`, `hero-stone-object`, `hero-water-plane`. Они сохраняют пропорции, позицию и scroll-трансформации будущих изображений. `hero-atmosphere-accent` оставлен опциональным и пока не включён.
+
+## Последующие слоты (заполняются по мере проектирования секций, этапы 3–7)
+
+| id | usage | aspect_ratio | recommended_resolution | description | alt | status | file_path |
+|---|---|---|---|---|---|---|---|
+| `cabin-barnhouse-cover` | Каталог, обложка `barnhouse` | 4:3 | 1600×1200 | Экстерьер барнхауса | Домик барнхаус | placeholder | `media/assets/cabins/barnhouse/cover.webp` |
+| `cabin-panorama-cover` | Каталог, обложка `panorama` | 4:3 | 1600×1200 | Экстерьер дома с панорамным остеклением | Дом с панорамными окнами | placeholder | `media/assets/cabins/panorama/cover.webp` |
+| `cabin-family-lodge-cover` | Каталог, обложка `family-lodge` | 4:3 | 1600×1200 | Семейный лодж, входная группа | Семейный лодж | placeholder | `media/assets/cabins/family-lodge/cover.webp` |
+| `cabin-forest-cube-cover` | Каталог, обложка `forest-cube` | 4:3 | 1600×1200 | Компактный «куб» в лесу | Лесной куб — компактный домик | placeholder | `media/assets/cabins/forest-cube/cover.webp` |
+| `cabin-lake-house-cover` | Каталог, обложка `lake-house` | 4:3 | 1600×1200 | Дом у воды, причал | Дом у озера | placeholder | `media/assets/cabins/lake-house/cover.webp` |
+| `space-about-01` | Главная / «О пространстве» | 16:9 | 1920×1080 | Общий вид территории днём | Территория глэмпинга днём | placeholder | `media/assets/space/about-01.webp` |
+| `gallery-exterior-01` | Главная / галерея «Экстерьеры» | 3:2 | 1800×1200 | Экстерьер домика, деталь | Фасад домика крупным планом | placeholder | `media/assets/gallery/exterior-01.webp` |
+| `gallery-interior-01` | Главная / галерея «Интерьеры» | 3:2 | 1800×1200 | Интерьер, деталь | Интерьер домика | placeholder | `media/assets/gallery/interior-01.webp` |
+| `gallery-territory-01` | Главная / галерея «Территория» | 3:2 | 1800×1200 | Дорожка между домиками | Аллея на территории | placeholder | `media/assets/gallery/territory-01.webp` |
+| `service-breakfast` | Услуги, завтрак | 4:3 | 1600×1200 | Завтрак/корзина у домика | Завтрак у домика | placeholder | `media/assets/services/breakfast.webp` |
+| `service-rental` | Услуги, аренда инвентаря | 4:3 | 1600×1200 | Велосипеды/сапы/лыжи | Прокатный инвентарь | placeholder | `media/assets/services/rental.webp` |
+
+## Правила замены
+
+1. Замена выполняется владельцем/отдельной генерацией; кодовый агент только интегрирует готовые файлы и обновляет `status` → `ready` → `integrated`.
+2. Формат поставки: WebP (или AVIF), сжатие без видимых артефактов; рекомендуется уложиться в ~300–500 КБ на кадр (уточнить после этапа 10).
+3. `alt` уточняется после установки реального изображения, но до этого заглушки несут содержательный alt.
+4. Медиаконтейнеры в вёрстке обязаны сохранять размер и пропорции без загруженного файла (SPEC §10).
+5. Изображения стоматологического референса (`references/emal-recreation-kit/public/images/`) **запрещено** использовать на сайте — только идеи композиции.
+
+## Шрифты
+
+- **Manrope** (400/500/800) присутствует в референсе `references/emal-recreation-kit/public/fonts/` с лицензией OFL. Подключение локально — задача этапа 1 (дизайн-токены). Дополнение промежуточных весов — опционально, не блокирует этап 0.
+
+_Обновлено: этап 2, 2026-12-22._

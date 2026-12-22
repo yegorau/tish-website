@@ -1,0 +1,116 @@
+<script setup lang="ts">
+import { ref, useTemplateRef } from 'vue';
+import UiButton from '../ui/ui-button.vue';
+import UiContainer from '../ui/ui-container.vue';
+import UiLink from '../ui/ui-link.vue';
+
+defineProps<{ links: readonly { label: string; href: string }[] }>();
+
+const menuOpen = ref(false);
+const menuToggle = useTemplateRef<InstanceType<typeof UiButton>>('menuToggle');
+
+function closeOnEscape(event: KeyboardEvent) {
+  if (!menuOpen.value || !menuToggle.value?.$el.getClientRects().length) return;
+  event.preventDefault();
+  menuOpen.value = false;
+  menuToggle.value.$el.focus();
+}
+</script>
+
+<template>
+  <header id="top" class="site-header" @keydown.esc="closeOnEscape">
+    <UiContainer class="site-header__inner">
+      <UiLink class="site-header__skip" href="#content">К содержанию</UiLink>
+      <UiLink class="site-header__brand" href="#top" variant="plain" aria-label="ТИШЬ — к началу страницы">ТИШЬ</UiLink>
+      <UiButton
+        ref="menuToggle"
+        class="site-header__toggle"
+        variant="outline"
+        aria-controls="site-navigation"
+        :aria-expanded="menuOpen"
+        @click="menuOpen = !menuOpen"
+      >
+        {{ menuOpen ? 'Закрыть' : 'Меню' }}
+        <span aria-hidden="true">{{ menuOpen ? '−' : '+' }}</span>
+      </UiButton>
+      <nav id="site-navigation" class="site-header__nav" :class="{ 'is-open': menuOpen }" aria-label="Разделы дизайн-системы">
+        <ul>
+          <li v-for="link in links" :key="link.href">
+            <UiLink :href="link.href" variant="plain" @click="menuOpen = false">{{ link.label }}</UiLink>
+          </li>
+        </ul>
+      </nav>
+    </UiContainer>
+  </header>
+</template>
+
+<style scoped>
+@reference '../../style.css';
+.site-header { border-block-end: 1px solid var(--ui-line); }
+
+.site-header__inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-block-size: 4.5rem;
+}
+
+.site-header__skip:not(:focus) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.site-header__skip:focus {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--gutter);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-light);
+}
+
+.site-header__brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.07em;
+  line-height: 1;
+}
+
+.site-header__toggle {
+  min-block-size: 2.75rem;
+  gap: var(--space-3);
+  padding-inline: var(--space-3);
+}
+
+.site-header__nav { display: none; }
+
+.site-header__nav.is-open {
+  display: block;
+  grid-column: 1 / -1;
+  padding-block: var(--space-2) var(--space-4);
+  border-block-start: 1px solid var(--ui-line);
+}
+
+.site-header__nav a {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-size: 0.875rem;
+}
+
+@media (width >= theme(--breakpoint-tablet)) {
+  .site-header__inner { min-block-size: 5rem; }
+  .site-header__toggle { display: none; }
+  .site-header__nav,
+  .site-header__nav.is-open { display: block; grid-column: auto; padding: 0; border: 0; }
+  .site-header__nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); }
+}
+</style>

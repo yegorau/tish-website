@@ -1,0 +1,161 @@
+# FRONTEND_DATA_CONTRACT.md — контракт данных backend → Vue (Inertia)
+
+Документ этапа 2.1. Описывает фактические данные, которые Django передаёт
+во frontend через `inertia.render()`, и требования к страницам Vue, которые
+должен реализовать GPT Sol (frontend). Серверная часть готова и покрыта тестами;
+визуальные страницы каталога на этом этапе **не создавались**.
+
+Источник полей — `tish/models.py`; сериализация — `tish/serializers.py`;
+вьюхи и маршруты — `tish/views.py`, `tish/urls.py`.
+
+## Общие правила контракта
+
+1. **Транспорт:** только Inertia v2 (`inertia-django` 2.0.0). REST API нет и не планируется.
+2. **Имена ключей:** пропсы передаются в `snake_case` **как есть** — установленный
+   пакет `inertia-django` НЕ конвертирует их в camelCase (в `skills/code-style/SKILL.md`
+   про автоконвертацию — устаревшая информация). Vue-компоненты должны использовать
+   `snake_case`-пропсы (`max_guests`, `price_from`, …) либо явно маппить их при
+   типизации `defineProps`.
+3. **Публикация:** во всех пропсах — только опубликованные сущности
+   (`is_published=True` через менеджер `.published()`). Исключение: `CabinImage`
+   публикации не имеет, изображения передаются целиком.
+4. **Деньги:** цены сериализуются десятичной строкой с двумя знаками — `"7500.00"`
+   (тип JSON `string` или `null`, когда цена не задана). Это намеренно: не float.
+   Форматирование (разделители, «₽/сутки») — задача frontend.
+   `price_is_demo: true` означает тестовую цену — показывать пометку «цена демо».
+5. **Пути изображений:** `file_path` / `image_path` — зарезервированные пути из
+   `ASSET_MANIFEST.md` (файлы появятся после поставки медиа). Сейчас строки
+   могут указывать на несуществующие файлы — frontend должен иметь CSS/SVG-заглушку.
+6. **Сортировка:** домики, удобства, услуги, сценарии — по `sort_order, id`
+   (умолчание моделей); изображения — по `sort_order, id`, обложка — `is_cover=true`.
+7. **URL:** маршруты именованные — `cabins` (`/cabins/`), `cabin_detail`
+   (`/cabins/<slug>/`). На клиенте использовать `<Link>` из `@inertiajs/vue3`.
+
+## Маршрут 1: каталог `/cabins/`
+
+- Метод: GET. Вьюха: `cabins_index`. Компонент Inertia: **`Cabins/Index`**.
+- Props:
+
+```jsonc
+{
+  "cabins": [ /* CabinCardData, см. ниже — только опубликованные домики */ ]
+}
+```
+
+## Маршрут 2: страница домика `/cabins/<slug>/`
+
+- Метод: GET. Вьюха: `cabin_detail`. Компонент Inertia: **`Cabins/Show`**.
+- Props:
+
+```jsonc
+{
+  "cabin": { /* CabinDetailData, см. ниже */ }
+}
+```
+
+- Неизвестный или неопубликованный `slug` → ответ **404** с компонентом
+  **`Errors/NotFound`** и пропсом `{ "slug": "<запрошенный slug>" }`.
+  Inertia-клиент получает страницу с HTTP-статусом 404 (не редирект).
+
+## Структуры данных (dataclass-ы `tish/serializers.py`)
+
+### CabinCardData — карточка домика (список)
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `slug` | string | `Cabin.slug` | уникальный, из SPEC |
+| `name` | string | `Cabin.name` | |
+| `short_description` | string | `Cabin.short_description` | может быть `""` |
+| `max_guests` | number | `Cabin.max_guests` | вместимость |
+| `area_sqm` | number \| null | `Cabin.area_sqm` | площадь, м² |
+| `price_from` | string \| null | `Cabin.price_from` | `"7500.00"` |
+| `price_is_demo` | boolean | `Cabin.price_is_demo` | в seed всегда `true` |
+| `url` | string | `reverse('cabin_detail')` | `/cabins/<slug>/` |
+| `cabin_type` | CabinTypeData | `Cabin.cabin_type` | |
+| `cover` | ImageData \| null | обложка `CabinImage` | null, если обложки нет |
+| `amenities` | AmenityData[] | `Cabin.amenities` | **только опубликованные** |
+
+### CabinDetailData — страница домика (расширяет карточку)
+
+Все поля `CabinCardData` плюс:
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `description` | string | `Cabin.description` | развёрнутое описание, может быть `""` |
+| `images` | ImageData[] | `Cabin.images` | вся галерея, по `sort_order` |
+| `services` | ServiceData[] | `Cabin.services` | **только опубликованные** |
+| `scenarios` | ScenarioData[] | `Cabin.scenarios` | **только опубликованные** |
+| `meta_title` | string | `Cabin.meta_title` | SEO, может быть `""` |
+| `meta_description` | string | `Cabin.meta_description` | SEO, может быть `""` |
+
+### CabinTypeData
+
+| Поле | Тип JSON | Источник |
+|---|---|---|
+| `slug` | string | `CabinType.slug` |
+| `name` | string | `CabinType.name` |
+
+### AmenityData (удобства)
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `slug` | string | `Amenity.slug` | стабильный ключ |
+| `name` | string | `Amenity.name` | |
+| `icon` | string | `Amenity.icon` | значение из `ICON_CHOICES`: `wifi`, `view`, `fire`, `shower`, `kitchen`, `bbq`, `parking`, `conditioner`, `terrace`, `firewood` |
+
+### ImageData (изображения)
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `asset_key` | string | `CabinImage.asset_key` | уникальный ключ ассета |
+| `file_path` | string | `CabinImage.file_path` | зарезервированный путь, файл может отсутствовать |
+| `alt` | string | `CabinImage.alt` | может быть `""` |
+| `category` | string | `CabinImage.category` | `exterior`, `interior`, `territory`, `evening` |
+| `is_cover` | boolean | `CabinImage.is_cover` | ровно одна обложка на домик |
+
+### ServiceData (дополнительные услуги)
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `slug` | string | `Service.slug` | |
+| `name` | string | `Service.name` | |
+| `description` | string | `Service.description` | может быть `""` |
+| `price` | string \| null | `Service.price` | `"3500.00"`; null = цена не задана |
+| `price_type` | string | `Service.price_type` | `fixed`, `per_person`, `per_hour`, `free` |
+| `image_key` | string | `Service.image_key` | может быть `""` |
+| `image_path` | string | `Service.image_path` | может быть `""` |
+
+### ScenarioData (сценарии отдыха)
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `slug` | string | `StayScenario.slug` | |
+| `name` | string | `StayScenario.name` | |
+| `short_description` | string | `StayScenario.short_description` | может быть `""` |
+| `description` | string | `StayScenario.description` | может быть `""` |
+| `image_key` | string | `StayScenario.image_key` | может быть `""` |
+| `image_path` | string | `StayScenario.image_path` | может быть `""` |
+
+## Чего в контракте сейчас НЕТ (отдельные этапы)
+
+FAQ, галерея территории, точки карты, заявки (Inquiry), PageContent,
+SiteSettings во frontend-пропсы не передаются. Список сценариев главной
+страницы и сценарии на детальной отдаются только в составе `CabinDetailData.scenarios`.
+
+## Требования к frontend (для GPT Sol) — ОБЯЗАТЕЛЬНЫ
+
+Backend маршруты готовы, Vue-страницы на этом этапе намеренно не созданы.
+Для работы Inertia-навигации необходимо создать три страницы
+(резолвер: `import('./pages/${name}.vue')` в `frontend/main.ts`):
+
+1. `frontend/pages/Cabins/Index.vue` — каталог: карточки, фильтры по
+   гостям/удобствам/типу (клиентские на демонаборе), сортировка, состояние
+   «ничего не найдено». Пропс: `cabins: CabinCardData[]`.
+2. `frontend/pages/Cabins/Show.vue` — страница домика: галерея, описание,
+   удобства, вместимость, цена, услуги, сценарии, SEO-поля, кнопка
+   «Оставить заявку» (маршрут заявки — отдельный этап, пока якорь/заглушка).
+   Пропс: `cabin: CabinDetailData`.
+3. `frontend/pages/Errors/NotFound.vue` — страница 404. Пропс: `slug: string`.
+
+Ограничения: Hero и дизайн/CSS не менять; типы — `interface` в стиле проекта;
+ключи пропсов — `snake_case` (см. «Общие правила», п. 2).

@@ -1,0 +1,28 @@
+[project]
+name = "tish"
+version = "0.1.0"
+description = "Dejavue progressive monolithic app with Django and Vue inside"
+authors = [
+    { name = "Yegor", email = "yegor@tish.ru" }
+]
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "django>=5.2.7",
+    "django-vite>=3.1.0",
+    "inertia-django>=1.2.0",
+    "pillow>=12.1.1",
+    "whitenoise>=6.11.0",
+    "granian[pname,uvloop,reload]>=2.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-django>=4.10.0",
+    "pytest-xdist>=3.6.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tish.settings"
+testpaths = ["tests"]
