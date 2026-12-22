@@ -5,11 +5,16 @@ from dataclasses import dataclass, asdict
 from django.db import connection
 from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
+from django.db.models import Prefetch
 from django.http import HttpResponse, JsonResponse
 from inertia import render
 
-from tish.models import Cabin
-from tish.serializers import serialize_cabin_card, serialize_cabin_detail
+from tish.models import Cabin, Service, StayScenario
+from tish.serializers import (
+    serialize_cabin_card,
+    serialize_cabin_detail,
+    serialize_scenario_list,
+)
 
 
 def healthcheck(request):
@@ -44,11 +49,20 @@ def readiness(request):
 
 
 def index(request):
-    """Главная страница: Hero + интерактивное колесо выбора домиков."""
+    """Главная страница: Hero + колесо выбора домиков + сценарии отдыха."""
     cabins = (
         Cabin.objects.published()
         .select_related('cabin_type')
         .prefetch_related('images', 'amenities')
+    )
+    scenarios = StayScenario.objects.published().prefetch_related(
+        Prefetch(
+            'cabins',
+            queryset=Cabin.objects.published()
+            .select_related('cabin_type')
+            .prefetch_related('images', 'amenities'),
+        ),
+        Prefetch('services', queryset=Service.objects.published()),
     )
     return render(
         request,
@@ -56,6 +70,7 @@ def index(request):
         props={
             'name': 'Tish',
             'cabins': [asdict(serialize_cabin_card(cabin)) for cabin in cabins],
+            'scenarios': [asdict(serialize_scenario_list(s)) for s in scenarios],
         },
     )
 

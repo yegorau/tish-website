@@ -85,6 +85,21 @@ class CabinDetailData(CabinCardData):
     meta_description: str
 
 
+@dataclass(frozen=True)
+class ScenarioListData:
+    """Сценарий отдыха для списка на главной странице (этап 5.2)."""
+
+    id: int
+    slug: str
+    name: str
+    short_description: str
+    description: str
+    image_key: str
+    image_path: str
+    cabins: list[CabinCardData]
+    services: list[ServiceData]
+
+
 def _price(value: Decimal | None) -> str | None:
     return str(value) if value is not None else None
 
@@ -123,6 +138,26 @@ def serialize_scenario(scenario: StayScenario) -> ScenarioData:
         description=scenario.description,
         image_key=scenario.image_key,
         image_path=scenario.image_path,
+    )
+
+
+def serialize_scenario_list(scenario: StayScenario) -> ScenarioListData:
+    """Сценарий для списка на главной: со связанными опубликованными домиками и услугами.
+
+    Вызывающий код обязан prefetch-нуть `cabins` (опубликованные, с типом,
+    изображениями и удобствами) и `services` (опубликованные) — иначе фильтрация
+    публикации не применится.
+    """
+    return ScenarioListData(
+        id=scenario.pk,
+        slug=scenario.slug,
+        name=scenario.name,
+        short_description=scenario.short_description,
+        description=scenario.description,
+        image_key=scenario.image_key,
+        image_path=scenario.image_path,
+        cabins=[serialize_cabin_card(cabin) for cabin in scenario.cabins.all()],
+        services=[serialize_service(s) for s in scenario.services.all()],
     )
 
 

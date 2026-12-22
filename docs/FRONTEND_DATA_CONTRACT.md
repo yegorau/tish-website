@@ -31,6 +31,19 @@
 7. **URL:** маршруты именованные — `cabins` (`/cabins/`), `cabin_detail`
    (`/cabins/<slug>/`). На клиенте использовать `<Link>` из `@inertiajs/vue3`.
 
+## Маршрут 0: главная `/`
+
+- Метод: GET. Вьюха: `index`. Компонент Inertia: **`Index`**.
+- Props:
+
+```jsonc
+{
+  "name": "Tish",            // служебный пропс шаблона (совместимость)
+  "cabins": [ /* CabinCardData[] — только опубликованные домики, по sort_order, id */ ],
+  "scenarios": [ /* ScenarioListData[] — только опубликованные сценарии, по sort_order, id (этап 5.2) */ ]
+}
+```
+
 ## Маршрут 1: каталог `/cabins/`
 
 - Метод: GET. Вьюха: `cabins_index`. Компонент Inertia: **`Cabins/Index`**.
@@ -125,7 +138,7 @@
 | `image_key` | string | `Service.image_key` | может быть `""` |
 | `image_path` | string | `Service.image_path` | может быть `""` |
 
-### ScenarioData (сценарии отдыха)
+### ScenarioData (сценарии отдыха на странице домика)
 
 | Поле | Тип JSON | Источник | Примечание |
 |---|---|---|---|
@@ -136,11 +149,32 @@
 | `image_key` | string | `StayScenario.image_key` | может быть `""` |
 | `image_path` | string | `StayScenario.image_path` | может быть `""` |
 
+### ScenarioListData (сценарии отдыха на главной, этап 5.2)
+
+Используется только в пропсе `scenarios` главной страницы `/`.
+Отличается от `ScenarioData` наличием `id` и вложенными связями.
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `id` | number | `StayScenario.id` | первичный ключ |
+| `slug` | string | `StayScenario.slug` | стабильный ключ |
+| `name` | string | `StayScenario.name` | |
+| `short_description` | string | `StayScenario.short_description` | может быть `""` |
+| `description` | string | `StayScenario.description` | может быть `""` |
+| `image_key` | string | `StayScenario.image_key` | может быть `""` — использовать заглушку |
+| `image_path` | string | `StayScenario.image_path` | может быть `""` |
+| `cabins` | CabinCardData[] | `StayScenario.cabins` | **только опубликованные**, по `sort_order, id` |
+| `services` | ServiceData[] | `StayScenario.services` | **только опубликованные**, по `sort_order, id` |
+
+В демоданных `image_key` / `image_path` сценариев пустые — медиаслоты
+появятся после поставки изображений (см. `ASSET_MANIFEST.md`).
+
 ## Чего в контракте сейчас НЕТ (отдельные этапы)
 
 FAQ, галерея территории, точки карты, заявки (Inquiry), PageContent,
-SiteSettings во frontend-пропсы не передаются. Список сценариев главной
-страницы и сценарии на детальной отдаются только в составе `CabinDetailData.scenarios`.
+SiteSettings во frontend-пропсы не передаются. Сценарии на детальной
+отдаются в составе `CabinDetailData.scenarios`; список сценариев главной —
+отдельным пропсом `scenarios` (маршрут 0, `ScenarioListData`).
 
 ## Требования к frontend (для GPT Sol) — ОБЯЗАТЕЛЬНЫ
 
