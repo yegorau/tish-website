@@ -50,6 +50,12 @@ export interface CabinCardData {
   amenities: AmenityData[];
 }
 
+export interface ScenarioListData extends ScenarioData {
+  id: number;
+  cabins: CabinCardData[];
+  services: ServiceData[];
+}
+
 export interface CabinDetailData extends CabinCardData {
   description: string;
   images: ImageData[];
