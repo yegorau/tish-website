@@ -41,7 +41,8 @@
   "name": "Tish",            // служебный пропс шаблона (совместимость)
   "cabins": [ /* CabinCardData[] — только опубликованные домики, по sort_order, id */ ],
   "scenarios": [ /* ScenarioListData[] — только опубликованные сценарии, по sort_order, id (этап 5.2) */ ],
-  "services": [ /* ServiceData[] — только опубликованные услуги, по sort_order, id (этап 5.3) */ ]
+  "services": [ /* ServiceData[] — только опубликованные услуги, по sort_order, id (этап 5.3) */ ],
+  "territory_points": [ /* TerritoryPointData[] — только опубликованные точки, по sort_order, id (этап 6.1) */ ]
 }
 ```
 
@@ -53,6 +54,18 @@
   `image_path` (могут быть `""` — frontend показывает медиазаглушку).
   Форматирование цены (разделители, «₽/час», «По запросу» для `price: null`,
   «Бесплатно» для `price_type: "free"`) — задача frontend.
+
+- Пропс `territory_points` (этап 6.1) — точки схематичной SVG-карты
+  территории: `TerritoryPoint.objects.published()` (сортировка
+  `sort_order, id`), связи `cabin`/`service` через `select_related`.
+  Формат элементов — `TerritoryPointData` (см. ниже). Координаты
+  `x_percent`/`y_percent` — нормализованные проценты схемы (число 0–100,
+  точность 2 знака), **независимые от размера экрана**: позиция точки
+  на схеме сохраняется при любом масштабировании карты. Разметка точки
+  на схеме: `left: x_percent%`, `top: y_percent%` относительно контейнера
+  карты. `cabin` и `service` — `null`, если связь не задана **или**
+  связанный объект снят с публикации. Сам интерфейс карты — этап 6.2,
+  на этом этапе backend-only.
 
 ## Маршрут 1: каталог `/cabins/`
 
@@ -179,10 +192,53 @@
 В демоданных `image_key` / `image_path` сценариев пустые — медиаслоты
 появятся после поставки изображений (см. `ASSET_MANIFEST.md`).
 
+### TerritoryPointData (точки карты территории на главной, этап 6.1)
+
+Используется только в пропсе `territory_points` главной страницы `/`.
+Координаты — проценты схемы, не геокоординаты и не пиксели.
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `id` | number | `TerritoryPoint.id` | первичный ключ |
+| `slug` | string | `TerritoryPoint.slug` | уникальный, стабильный ключ |
+| `name` | string | `TerritoryPoint.name` | |
+| `point_type` | string | `TerritoryPoint.point_type` | `cabin`, `sauna`, `campfire`, `parking`, `pier`, `other` |
+| `short_description` | string | `TerritoryPoint.short_description` | может быть `""` |
+| `x_percent` | number | `TerritoryPoint.x_percent` | 0–100, горизонтальная позиция на схеме |
+| `y_percent` | number | `TerritoryPoint.y_percent` | 0–100, вертикальная позиция на схеме |
+| `asset_key` | string | `TerritoryPoint.asset_key` | ключ будущего изображения; может быть `""` — заглушка |
+| `cabin` | TerritoryCabinData \| null | `TerritoryPoint.cabin` | `null`, если связи нет или домик не опубликован |
+| `service` | TerritoryServiceData \| null | `TerritoryPoint.service` | `null`, если связи нет или услуга не опубликована |
+
+### TerritoryCabinData (вложенная структура точки территории)
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `slug` | string | `Cabin.slug` | |
+| `name` | string | `Cabin.name` | |
+| `url` | string | `reverse('cabin_detail')` | `/cabins/<slug>/` — ссылка на страницу домика |
+
+### TerritoryServiceData (вложенная структура точки территории)
+
+| Поле | Тип JSON | Источник | Примечание |
+|---|---|---|---|
+| `slug` | string | `Service.slug` | |
+| `name` | string | `Service.name` | |
+| `price` | string \| null | `Service.price` | `"3500.00"`; null = цена не задана |
+| `price_type` | string | `Service.price_type` | `fixed`, `per_person`, `per_hour`, `free` |
+
+Серверная согласованность точек (валидируется в `TerritoryPoint.clean()`):
+`point_type="cabin"` требует связи с домиком и запрещает услугу;
+`point_type="sauna"` требует связи с услугой и запрещает домик;
+остальные типы не связываются ни с чем. Координаты ограничены диапазоном
+0–100 (`MinValueValidator`/`MaxValueValidator`, проверяются и в Admin).
+
 ## Чего в контракте сейчас НЕТ (отдельные этапы)
 
-FAQ, галерея территории, точки карты, заявки (Inquiry), PageContent,
-SiteSettings во frontend-пропсы не передаются. Сценарии на детальной
+FAQ, галерея территории, заявки (Inquiry), PageContent,
+SiteSettings во frontend-пропсы не передаются. Точки карты территории
+передаются пропсом `territory_points` главной (`TerritoryPointData`,
+этап 6.1); интерфейс самой карты — этап 6.2. Сценарии на детальной
 отдаются в составе `CabinDetailData.scenarios`; список сценариев главной —
 отдельным пропсом `scenarios` (маршрут 0, `ScenarioListData`).
 

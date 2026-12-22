@@ -10,6 +10,7 @@ from tish.models import (
     Service,
     SiteSettings,
     StayScenario,
+    TerritoryPoint,
 )
 
 
@@ -29,6 +30,7 @@ ADMIN_URLS = [
     'admin:tish_stayscenario_changelist',
     'admin:tish_faqitem_changelist',
     'admin:tish_sitesettings_changelist',
+    'admin:tish_territorypoint_changelist',
 ]
 
 
@@ -40,7 +42,7 @@ def test_admin_changelist_loads(admin_client, seeded, url_name):
 
 @pytest.mark.parametrize(
     'model',
-    [Cabin, CabinType, Amenity, CabinImage, Service, StayScenario, FAQItem, SiteSettings],
+    [Cabin, CabinType, Amenity, CabinImage, Service, StayScenario, FAQItem, SiteSettings, TerritoryPoint],
 )
 def test_admin_add_page_loads(admin_client, seeded, model):
     response = admin_client.get(reverse(f'admin:tish_{model._meta.model_name}_add'))
@@ -71,5 +73,20 @@ def test_admin_search_and_filters(admin_client, seeded):
     assert response.status_code == 200
     response = admin_client.get(
         reverse('admin:tish_cabin_changelist'), {'is_published__exact': '1'}
+    )
+    assert response.status_code == 200
+
+
+def test_admin_territory_search_and_filters(admin_client, seeded):
+    response = admin_client.get(
+        reverse('admin:tish_territorypoint_changelist'), {'q': 'баня'}
+    )
+    assert response.status_code == 200
+    response = admin_client.get(
+        reverse('admin:tish_territorypoint_changelist'), {'point_type__exact': 'cabin'}
+    )
+    assert response.status_code == 200
+    response = admin_client.get(
+        reverse('admin:tish_territorypoint_changelist'), {'is_published__exact': '1'}
     )
     assert response.status_code == 200

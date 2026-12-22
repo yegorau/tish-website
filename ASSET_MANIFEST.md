@@ -15,7 +15,7 @@
 | `hero-pine-branch` | Главная / Hero, декоративный слой | 1:1 | 1000×1000 | Ветка сосны/ели, силуэт, для глубины слоёв hero-сцены | Ветка хвойного дерева | placeholder | `media/assets/hero/pine-branch.webp` |
 | `cabin-a-frame-cover` | Каталог и карточка домика `a-frame`, обложка | 4:3 | 1600×1200 | Экстерьер А-фрейма среди леса, дневной свет | Домик А-фрейм среди деревьев | placeholder | `media/assets/cabins/a-frame/cover.webp` |
 | `cabin-a-frame-interior` | Страница домика `a-frame`, галерея интерьера | 4:3 | 1600×1200 | Интерьер: панорамное окно, дерево, минимализм | Интерьер домика с панорамным окном | placeholder | `media/assets/cabins/a-frame/interior-01.webp` |
-| `territory-map` | Главная / секция «Территория», подложка схемы | 16:9 | 1920×1080 | Стилизованная топо-подложка территории (не геокарта): лес, озеро, дорожки — подложка под SVG-точки | Схема территории глэмпинга | placeholder | `media/assets/territory/map-base.webp` |
+| `territory-map` | Ключ подложки из SPEC §10, см. действующий `territory-map-background` | 16:9 | 1920×1080 | Лес, озеро и дорожки на схеме территории | Схема территории глэмпинга | placeholder | `media/assets/territory/map-base.webp` |
 | `spa-cover` | Главная / «Дополнительные услуги», баня/чан | 4:3 | 1600×1200 | Баня или чан на улице, вечер, пар | Уличная баня вечером | placeholder | `media/assets/services/spa-cover.webp` |
 | `gallery-evening-01` | Главная / галерея, группа «Вечер» | 3:2 | 1800×1200 | Вечерняя атмосфера: костровая зона/подсветка домиков | Вечер на территории глэмпинга | placeholder | `media/assets/gallery/evening-01.webp` |
 
@@ -58,4 +58,14 @@
 
 - **Manrope** (400/500/800) присутствует в референсе `references/emal-recreation-kit/public/fonts/` с лицензией OFL. Подключение локально — задача этапа 1 (дизайн-токены). Дополнение промежуточных весов — опционально, не блокирует этап 0.
 
-_Обновлено на этапе 5.1; добавлены слоты сценариев отдыха на этапе 5.2._
+## Территория (этап 6.2)
+
+| id | usage | aspect_ratio | recommended_resolution | description | alt | status | file_path |
+|---|---|---|---|---|---|---|---|
+| `territory-map-background` | Главная / подложка схемы территории | 16:9 | 1920×1080 | Лесные зоны, береговая линия, озеро и дорожки | Декоративная подложка, пустой `alt` | placeholder | `media/assets/territory/map-base.webp` |
+| `territory-point-cabin` | Карточка точки / домик | 16:9 | 1600×900 | Архитектурный дом на территории | Архитектурный дом среди леса | placeholder | `media/assets/territory/point-cabin.webp` |
+| `territory-point-sauna` | Карточка точки / баня | 16:9 | 1600×900 | Баня на дровах на территории | Баня на дровах | placeholder | `media/assets/territory/point-sauna.webp` |
+| `territory-point-campfire` | Карточка точки / костровая зона | 16:9 | 1600×900 | Общая костровая чаша между домами | Костровая чаша между домами | placeholder | `media/assets/territory/point-campfire.webp` |
+| `territory-point-pier` | Карточка точки / причал | 16:9 | 1600×900 | Деревянный причал и берег озера | Деревянный причал на озере | placeholder | `media/assets/territory/point-pier.webp` |
+
+Подложка заменяет SVG с `viewBox="0 0 960 540"` внутри того же слоя 16:9. Кадр должен заполнять эти границы без обрезки и включать только фон схемы. Интерактивные кнопки накладываются поверх него по координатам из Django. В карточке `asset_key` точки имеет приоритет над слотом её типа.

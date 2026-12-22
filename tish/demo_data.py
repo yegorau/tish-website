@@ -226,6 +226,99 @@ FAQ = [
     },
 ]
 
+# Точки схематичной карты территории (этап 6.1).
+# Координаты — условные проценты схемы (0–100), не привязанные к экрану.
+# Домики связываются с Cabin по slug; баня — с опубликованной услугой `banya`.
+TERRITORY_POINTS = [
+    {
+        'slug': 'a-frame',
+        'name': 'А-фрейм',
+        'point_type': 'cabin',
+        'short_description': 'Треугольный дом с панорамным окном на лес.',
+        'x_percent': '18.00',
+        'y_percent': '30.00',
+        'cabin': 'a-frame',
+    },
+    {
+        'slug': 'barnhouse',
+        'name': 'Барнхаус',
+        'point_type': 'cabin',
+        'short_description': 'Светлый дом в стиле амбар, две спальни.',
+        'x_percent': '35.00',
+        'y_percent': '18.00',
+        'cabin': 'barnhouse',
+    },
+    {
+        'slug': 'panorama',
+        'name': 'Панорама',
+        'point_type': 'cabin',
+        'short_description': 'Стеклянный фасад на опушке, вид на озеро.',
+        'x_percent': '50.00',
+        'y_percent': '40.00',
+        'cabin': 'panorama',
+    },
+    {
+        'slug': 'family-lodge',
+        'name': 'Семейный лодж',
+        'point_type': 'cabin',
+        'short_description': 'Большой лодж для семьи или компании.',
+        'x_percent': '32.00',
+        'y_percent': '58.00',
+        'cabin': 'family-lodge',
+    },
+    {
+        'slug': 'forest-cube',
+        'name': 'Лесной куб',
+        'point_type': 'cabin',
+        'short_description': 'Компактный дом-куб в глубине леса.',
+        'x_percent': '12.00',
+        'y_percent': '52.00',
+        'cabin': 'forest-cube',
+    },
+    {
+        'slug': 'lake-house',
+        'name': 'Дом у воды',
+        'point_type': 'cabin',
+        'short_description': 'Дом на берегу озера с собственным причалом.',
+        'x_percent': '68.00',
+        'y_percent': '68.00',
+        'cabin': 'lake-house',
+    },
+    {
+        'slug': 'sauna',
+        'name': 'Баня',
+        'point_type': 'sauna',
+        'short_description': 'Уличная баня на дровах, веник и чай включены.',
+        'x_percent': '55.00',
+        'y_percent': '60.00',
+        'service': 'banya',
+    },
+    {
+        'slug': 'campfire',
+        'name': 'Костровая зона',
+        'point_type': 'campfire',
+        'short_description': 'Общая костровая чаша между домами.',
+        'x_percent': '44.00',
+        'y_percent': '76.00',
+    },
+    {
+        'slug': 'parking',
+        'name': 'Парковка',
+        'point_type': 'parking',
+        'short_description': 'Гостевая парковка у входа на территорию.',
+        'x_percent': '6.00',
+        'y_percent': '84.00',
+    },
+    {
+        'slug': 'pier',
+        'name': 'Причал',
+        'point_type': 'pier',
+        'short_description': 'Деревянный причал на озере, сапы по записи.',
+        'x_percent': '82.00',
+        'y_percent': '86.00',
+    },
+]
+
 SITE_SETTINGS = {
     'name': 'ТИШЬ',
     'slogan': 'Архитектура тишины у леса и озера',

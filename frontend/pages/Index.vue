@@ -9,12 +9,15 @@ import CabinWheel from '../components/cabins/cabin-wheel.vue';
 import AboutSection from '../components/sections/about-section.vue';
 import ScenariosSection from '../components/sections/scenarios-section.vue';
 import ServicesSection from '../components/sections/services-section.vue';
+import TerritorySection from '../components/sections/territory-section.vue';
 import type { CabinCardData, ScenarioListData, ServiceData } from '../types/cabins';
+import type { TerritoryPointData } from '../types/territory';
 
 const props = defineProps<{
   cabins?: CabinCardData[];
   scenarios?: ScenarioListData[];
   services?: ServiceData[];
+  territory_points: TerritoryPointData[];
 }>();
 
 const progress = ref(0);
@@ -88,13 +91,7 @@ const branchStyle = computed(() => ({ '--branch-shift': `${progress.value * -8}v
     <AboutSection />
     <ScenariosSection :scenarios="props.scenarios ?? []" />
     <ServicesSection :services="props.services ?? []" />
-    <section id="territory" class="territory" data-tone="dark" aria-labelledby="territory-title">
-      <UiContainer>
-        <p class="teaser__eyebrow">За порогом</p>
-        <h2 id="territory-title">Лес. Вода.<br />Медленный день.</h2>
-        <p>Схема территории и маршруты к озеру появятся здесь на следующем этапе.</p>
-      </UiContainer>
-    </section>
+    <TerritorySection :points="props.territory_points" />
   </main>
   <SiteFooter />
 </template>
@@ -107,7 +104,7 @@ const branchStyle = computed(() => ({ '--branch-shift': `${progress.value * -8}v
 .hero__grid-lines { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--color-forest) 18%, transparent) 50%, transparent calc(50% + 0.5px)); opacity: .5; }
 .hero__scene { position: relative; height: 100%; }
 .hero__intro { position: absolute; z-index: 3; inset: 13vh auto auto var(--gutter); }
-.hero__eyebrow, .teaser__eyebrow { margin: 0 0 var(--space-4); color: var(--color-forest); font-size: var(--type-label); font-weight: 500; letter-spacing: .06em; }
+.hero__eyebrow { margin: 0 0 var(--space-4); color: var(--color-forest); font-size: var(--type-label); font-weight: 500; letter-spacing: .06em; }
 .hero__eyebrow span { color: var(--color-muted); margin-inline-start: 1rem; }
 h1 { margin: 0; font-size: clamp(5.5rem, 21vw, 19rem); font-weight: 800; letter-spacing: -.105em; line-height: .72; }
 .hero__descriptor { margin: 2.5rem 0 0 0.5rem; color: var(--color-forest); font-size: .9rem; line-height: 1.35; }
@@ -126,13 +123,7 @@ h1 { margin: 0; font-size: clamp(5.5rem, 21vw, 19rem); font-weight: 800; letter-
 .hero__button { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .5rem 1.5rem; color: var(--color-light) !important; background: var(--color-forest); }
 .hero__text-link { min-height: 3rem; display: inline-flex; align-items: center; gap: .75rem; border-bottom: 1px solid var(--color-forest); }
 .hero__scroll-note { position: absolute; right: var(--gutter); bottom: 8vh; color: var(--color-muted); font-size: .75rem; line-height: 1.4; text-align: right; }
-.teaser, .territory { padding-block: clamp(6rem, 15vw, 13rem); }
-.teaser h2, .territory h2 { margin: 0 0 var(--space-6); max-width: 12ch; font-size: clamp(2.75rem, 7vw, 7rem); letter-spacing: -.08em; line-height: .92; }
-.teaser p:not(.teaser__eyebrow), .territory p:not(.teaser__eyebrow) { max-width: 34ch; color: var(--color-muted); }
-.teaser__link { display: inline-flex; margin-top: var(--space-8); color: var(--color-forest); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: .4rem; }
-.territory { background: var(--color-dark); color: var(--color-light); }
-.territory .teaser__eyebrow { color: var(--color-border); }
-.territory p:not(.teaser__eyebrow) { color: var(--color-border); }
+
 @media (max-width: 43.99rem) {
   .hero { min-height: 180svh; }
   .hero__intro { inset-block-start: 12vh; }

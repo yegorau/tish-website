@@ -11,6 +11,7 @@ from tish.models import (
     Service,
     SiteSettings,
     StayScenario,
+    TerritoryPoint,
 )
 
 
@@ -150,6 +151,40 @@ class StayScenarioAdmin(admin.ModelAdmin):
         ('Описание', {'fields': ['short_description', 'description']}),
         ('Медиа (заглушка)', {'fields': ['image_key', 'image_path'], 'classes': ['collapse']}),
         ('Связи', {'fields': ['cabins', 'services']}),
+    ]
+
+
+@admin.register(TerritoryPoint)
+class TerritoryPointAdmin(admin.ModelAdmin):
+    list_display = [
+        'name',
+        'point_type',
+        'x_percent',
+        'y_percent',
+        'cabin',
+        'service',
+        'is_published',
+        'sort_order',
+    ]
+    list_filter = ['point_type', 'is_published']
+    search_fields = ['name', 'slug', 'short_description']
+    ordering = ['sort_order', 'id']
+    prepopulated_fields = {'slug': ('name',)}
+    fieldsets = [
+        (
+            'Основное',
+            {'fields': ['name', 'slug', 'point_type', 'is_published', 'sort_order']},
+        ),
+        ('Описание', {'fields': ['short_description']}),
+        (
+            'Координаты на схеме, %',
+            {
+                'fields': ['x_percent', 'y_percent'],
+                'description': 'Нормализованные координаты схемы территории (0–100 %), независимые от размера экрана.',
+            },
+        ),
+        ('Связи', {'fields': ['cabin', 'service']}),
+        ('Медиа (заглушка)', {'fields': ['asset_key'], 'classes': ['collapse']}),
     ]
 
 

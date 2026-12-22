@@ -17,6 +17,7 @@ from tish.models import (
     Service,
     SiteSettings,
     StayScenario,
+    TerritoryPoint,
 )
 
 
@@ -31,6 +32,7 @@ class Command(BaseCommand):
         services = self._seed_services(cabins)
         self._seed_scenarios(cabins, services)
         self._seed_faq()
+        self._seed_territory(cabins, services)
         self.stdout.write(self.style.SUCCESS('Демонстрационные данные загружены.'))
 
     def _seed_settings(self) -> None:
@@ -129,4 +131,32 @@ class Command(BaseCommand):
             FAQItem.objects.update_or_create(
                 question=item['question'],
                 defaults={'answer': item['answer'], 'sort_order': index},
+            )
+
+    def _seed_territory(
+        self, cabins: dict[str, Cabin], services: dict[str, Service]
+    ) -> None:
+        for index, item in enumerate(demo_data.TERRITORY_POINTS):
+            cabin = None
+            if cabin_slug := item.get('cabin'):
+                cabin = cabins.get(cabin_slug)
+            service = None
+            if service_slug := item.get('service'):
+                candidate = services.get(service_slug)
+                # Связь с услугой — только если она существует и опубликована.
+                if candidate is not None and candidate.is_published:
+                    service = candidate
+            TerritoryPoint.objects.update_or_create(
+                slug=item['slug'],
+                defaults={
+                    'name': item['name'],
+                    'point_type': item['point_type'],
+                    'short_description': item['short_description'],
+                    'x_percent': item['x_percent'],
+                    'y_percent': item['y_percent'],
+                    'cabin': cabin,
+                    'service': service,
+                    'asset_key': item.get('asset_key', ''),
+                    'sort_order': index,
+                },
             )

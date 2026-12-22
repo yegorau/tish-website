@@ -10,7 +10,14 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from tish.models import Amenity, Cabin, CabinImage, Service, StayScenario
+from tish.models import (
+    Amenity,
+    Cabin,
+    CabinImage,
+    Service,
+    StayScenario,
+    TerritoryPoint,
+)
 
 
 @dataclass(frozen=True)
@@ -100,6 +107,41 @@ class ScenarioListData:
     services: list[ServiceData]
 
 
+@dataclass(frozen=True)
+class TerritoryCabinData:
+    """Минимальные сведения о домике для точки территории (этап 6.1)."""
+
+    slug: str
+    name: str
+    url: str
+
+
+@dataclass(frozen=True)
+class TerritoryServiceData:
+    """Минимальные сведения об услуге для точки территории (этап 6.1)."""
+
+    slug: str
+    name: str
+    price: str | None  # десятичная строка "3500.00" или None
+    price_type: str  # fixed | per_person | per_hour | free
+
+
+@dataclass(frozen=True)
+class TerritoryPointData:
+    """Точка схематичной карты территории для главной страницы (этап 6.1)."""
+
+    id: int
+    slug: str
+    name: str
+    point_type: str  # cabin | sauna | campfire | parking | pier | other
+    short_description: str
+    x_percent: float  # 0–100, нормализованная координата схемы
+    y_percent: float  # 0–100, нормализованная координата схемы
+    asset_key: str
+    cabin: TerritoryCabinData | None
+    service: TerritoryServiceData | None
+
+
 def _price(value: Decimal | None) -> str | None:
     return str(value) if value is not None else None
 
@@ -158,6 +200,44 @@ def serialize_scenario_list(scenario: StayScenario) -> ScenarioListData:
         image_path=scenario.image_path,
         cabins=[serialize_cabin_card(cabin) for cabin in scenario.cabins.all()],
         services=[serialize_service(s) for s in scenario.services.all()],
+    )
+
+
+def serialize_territory_point(point: TerritoryPoint) -> TerritoryPointData:
+    """Точка территории: связанные домик/услуга включаются только при публикации.
+
+    Координаты сериализуются float (0–100) — это не деньги, точность 2 знака.
+    """
+    cabin = point.cabin
+    service = point.service
+    return TerritoryPointData(
+        id=point.pk,
+        slug=point.slug,
+        name=point.name,
+        point_type=point.point_type,
+        short_description=point.short_description,
+        x_percent=float(point.x_percent),
+        y_percent=float(point.y_percent),
+        asset_key=point.asset_key,
+        cabin=(
+            TerritoryCabinData(
+                slug=cabin.slug,
+                name=cabin.name,
+                url=reverse('cabin_detail', kwargs={'slug': cabin.slug}),
+            )
+            if cabin is not None and cabin.is_published
+            else None
+        ),
+        service=(
+            TerritoryServiceData(
+                slug=service.slug,
+                name=service.name,
+                price=_price(service.price),
+                price_type=service.price_type,
+            )
+            if service is not None and service.is_published
+            else None
+        ),
     )
 
 

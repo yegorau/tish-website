@@ -5,6 +5,7 @@
 """
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -261,6 +262,114 @@ class StayScenario(PublishableModel):
 
     def __str__(self) -> str:
         return self.name
+
+
+class TerritoryPoint(PublishableModel):
+    """Интерактивная точка схематичной карты территории (SPEC §6, «Территория»).
+
+    Координаты x_percent / y_percent — нормализованные проценты схемы (0–100),
+    независимые от размера экрана: точка сохраняет положение при масштабировании.
+    """
+
+    TYPE_CHOICES = [
+        ('cabin', 'Домик'),
+        ('sauna', 'Баня'),
+        ('campfire', 'Костровая зона'),
+        ('parking', 'Парковка'),
+        ('pier', 'Причал'),
+        ('other', 'Другое'),
+    ]
+
+    CABIN_TYPE = 'cabin'
+    SAUNA_TYPE = 'sauna'
+
+    slug = models.SlugField(max_length=64, unique=True, verbose_name='Slug')
+    name = models.CharField(max_length=120, verbose_name='Название')
+    point_type = models.CharField(
+        max_length=32, choices=TYPE_CHOICES, default='other', verbose_name='Тип объекта'
+    )
+    short_description = models.CharField(
+        max_length=255, blank=True, verbose_name='Краткое описание'
+    )
+    x_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        verbose_name='X, %',
+        help_text='Горизонтальная координата на схеме территории, 0–100 %.',
+    )
+    y_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        verbose_name='Y, %',
+        help_text='Вертикальная координата на схеме территории, 0–100 %.',
+    )
+    cabin = models.ForeignKey(
+        Cabin,
+        on_delete=models.SET_NULL,
+        related_name='territory_points',
+        null=True,
+        blank=True,
+        verbose_name='Домик',
+    )
+    service = models.ForeignKey(
+        Service,
+        on_delete=models.SET_NULL,
+        related_name='territory_points',
+        null=True,
+        blank=True,
+        verbose_name='Услуга',
+    )
+    asset_key = models.SlugField(
+        max_length=80,
+        blank=True,
+        verbose_name='Ключ ассета',
+        help_text='Ключ будущего изображения точки из ASSET_MANIFEST.md.',
+    )
+
+    class Meta(PublishableModel.Meta):
+        verbose_name = 'Точка территории'
+        verbose_name_plural = 'Точки территории'
+
+    def __str__(self) -> str:
+        return self.name
+
+    def clean(self) -> None:
+        errors: dict[str, list[ValidationError]] = {}
+        if self.point_type == self.CABIN_TYPE:
+            if self.cabin is None:
+                errors.setdefault('cabin', []).append(
+                    ValidationError('Для точки типа «Домик» укажите связанный домик.')
+                )
+            if self.service is not None:
+                errors.setdefault('service', []).append(
+                    ValidationError('Точка домика не может ссылаться на услугу.')
+                )
+        elif self.point_type == self.SAUNA_TYPE:
+            if self.service is None:
+                errors.setdefault('service', []).append(
+                    ValidationError('Для точки типа «Баня» укажите связанную услугу.')
+                )
+            if self.cabin is not None:
+                errors.setdefault('cabin', []).append(
+                    ValidationError('Точка бани не может ссылаться на домик.')
+                )
+        else:
+            if self.cabin is not None:
+                errors.setdefault('cabin', []).append(
+                    ValidationError(
+                        'Связь с домиком допустима только для точек типа «Домик».'
+                    )
+                )
+            if self.service is not None:
+                errors.setdefault('service', []).append(
+                    ValidationError(
+                        'Связь с услугой допустима только для точек типа «Баня».'
+                    )
+                )
+        if errors:
+            raise ValidationError(errors)
 
 
 class FAQItem(PublishableModel):

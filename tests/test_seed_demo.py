@@ -10,6 +10,7 @@ from tish.models import (
     Service,
     SiteSettings,
     StayScenario,
+    TerritoryPoint,
 )
 
 
@@ -25,6 +26,7 @@ def seeded(db):
         'scenarios': StayScenario.objects.count(),
         'faq': FAQItem.objects.count(),
         'settings': SiteSettings.objects.count(),
+        'territory_points': TerritoryPoint.objects.count(),
     }
 
 
@@ -37,6 +39,7 @@ def test_seed_creates_demo_content(seeded):
     assert seeded['scenarios'] == 4
     assert seeded['faq'] == 8
     assert seeded['settings'] == 1
+    assert seeded['territory_points'] == 10
 
 
 def test_seed_is_idempotent(seeded):
@@ -49,6 +52,7 @@ def test_seed_is_idempotent(seeded):
     assert StayScenario.objects.count() == seeded['scenarios']
     assert FAQItem.objects.count() == seeded['faq']
     assert SiteSettings.objects.count() == seeded['settings']
+    assert TerritoryPoint.objects.count() == seeded['territory_points']
 
 
 def test_seed_updates_existing_records(seeded):
