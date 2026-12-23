@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
+import { cmsText, useCms } from '../../composables/use-cms';
+import SiteHead from '../../components/layout/site-head.vue';
+import type { PageContent } from '../../types/cms';
 import SiteFooter from '../../components/layout/site-footer.vue';
 import SiteHeader from '../../components/layout/site-header.vue';
 import UiContainer from '../../components/ui/ui-container.vue';
@@ -10,7 +13,9 @@ import type { CabinCardData } from '../../types/cabins';
 
 type SortKey = 'price' | 'guests' | 'default';
 
-const props = defineProps<{ cabins: CabinCardData[] }>();
+const props = defineProps<{ cabins: CabinCardData[]; page_content: PageContent }>();
+const { brand } = useCms();
+const block = computed(() => props.page_content.catalog);
 const guestFilter = ref('all');
 const typeFilter = ref('all');
 const amenityFilter = ref('all');
@@ -42,13 +47,13 @@ function formatPrice(price: string | null) {
 </script>
 
 <template>
-  <Head title="Домики — ТИШЬ" />
+  <SiteHead />
   <SiteHeader :links="[{ href: '/', label: 'Главная' }, { href: '#catalog', label: 'Каталог' }]" />
   <main id="content">
     <section class="catalog-hero">
       <UiContainer>
-        <p class="catalog-kicker"><span aria-hidden="true">04</span> Каталог размещений</p>
-        <div class="catalog-heading"><h1>Найдите свой<br /><em>медленный день.</em></h1><p>Архитектурные дома в лесу у озера. Пространства с собственным характером, чтобы выбрать подходящий ритм отдыха.</p></div>
+        <p class="catalog-kicker"><span aria-hidden="true">04</span> {{ cmsText(block?.eyebrow, 'Каталог размещений') }}</p>
+        <div class="catalog-heading"><h1 class="[overflow-wrap:anywhere]">{{ cmsText(block?.title, 'Найдите свой') }}<br /><em>{{ cmsText(block?.title_continuation, 'медленный день.') }}</em></h1><p>{{ cmsText(block?.body) || cmsText(block?.subtitle, 'Архитектурные дома в лесу у озера. Пространства с собственным характером, чтобы выбрать подходящий ритм отдыха.') }}</p></div>
       </UiContainer>
     </section>
     <CabinWheel :cabins="cabins" />
@@ -56,10 +61,10 @@ function formatPrice(price: string | null) {
       <UiContainer>
         <div v-reveal class="catalog-list__top"><div><p class="catalog-kicker"><span aria-hidden="true">+</span> Все домики</p><h2>Выберите пространство</h2></div><p class="catalog-list__count">{{ filteredCabins.length }} из {{ cabins.length }}</p></div>
         <form class="catalog-filters" aria-label="Фильтры каталога" @submit.prevent>
-          <label><span id="filter-guests">Гости</span><select v-model="guestFilter" aria-labelledby="filter-guests"><option value="all">Любое количество</option><option value="2">От 2 гостей</option><option value="4">От 4 гостей</option><option value="6">От 6 гостей</option></select></label>
-          <label><span id="filter-type">Тип размещения</span><select v-model="typeFilter" aria-labelledby="filter-type"><option value="all">Все типы</option><option v-for="type in types" :key="type.slug" :value="type.slug">{{ type.name }}</option></select></label>
-          <label><span id="filter-amenities">Удобства</span><select v-model="amenityFilter" aria-labelledby="filter-amenities"><option value="all">Любые удобства</option><option v-for="amenity in amenities" :key="amenity.slug" :value="amenity.slug">{{ amenity.name }}</option></select></label>
-          <label><span id="filter-sort">Сортировка</span><select v-model="sortBy" aria-labelledby="filter-sort"><option value="default">По порядку</option><option value="price">Сначала дешевле</option><option value="guests">По вместимости</option></select></label>
+          <label><span id="filter-guests">{{ cmsText(block?.items[0]?.title, 'Гости') }}</span><select v-model="guestFilter" aria-labelledby="filter-guests"><option value="all">Любое количество</option><option value="2">От 2 гостей</option><option value="4">От 4 гостей</option><option value="6">От 6 гостей</option></select></label>
+          <label><span id="filter-type">{{ cmsText(block?.items[1]?.title, 'Тип размещения') }}</span><select v-model="typeFilter" aria-labelledby="filter-type"><option value="all">Все типы</option><option v-for="type in types" :key="type.slug" :value="type.slug">{{ type.name }}</option></select></label>
+          <label><span id="filter-amenities">{{ cmsText(block?.items[2]?.title, 'Удобства') }}</span><select v-model="amenityFilter" aria-labelledby="filter-amenities"><option value="all">Любые удобства</option><option v-for="amenity in amenities" :key="amenity.slug" :value="amenity.slug">{{ amenity.name }}</option></select></label>
+          <label><span id="filter-sort">{{ cmsText(block?.items[3]?.title, 'Сортировка') }}</span><select v-model="sortBy" aria-labelledby="filter-sort"><option value="default">По порядку</option><option value="price">Сначала дешевле</option><option value="guests">По вместимости</option></select></label>
         </form>
         <div v-if="filteredCabins.length" class="catalog-grid">
           <article v-for="cabin in filteredCabins" :key="cabin.slug" v-reveal class="cabin-card">
@@ -69,7 +74,7 @@ function formatPrice(price: string | null) {
               </CabinPhoto>
               <b aria-hidden="true">↗</b>
             </Link>
-            <div class="cabin-card__body"><div class="cabin-card__meta"><span>{{ cabin.cabin_type.name }}</span><span>ТИШЬ / {{ cabin.max_guests }}</span></div><h3><Link :href="cabin.url">{{ cabin.name }}</Link></h3><p>{{ cabin.short_description }}</p><dl><div><dt>Гостей</dt><dd>до {{ cabin.max_guests }}</dd></div><div><dt>Площадь</dt><dd>{{ cabin.area_sqm ? `${cabin.area_sqm} м²` : '—' }}</dd></div></dl><ul><li v-for="amenity in cabin.amenities.slice(0, 3)" :key="amenity.slug">{{ amenity.name }}</li></ul><div class="cabin-card__price"><span>{{ formatPrice(cabin.price_from) }}</span><small v-if="cabin.price_is_demo">цена демо</small></div></div>
+            <div class="cabin-card__body"><div class="cabin-card__meta"><span>{{ cabin.cabin_type.name }}</span><span>{{ brand }} / {{ cabin.max_guests }}</span></div><h3><Link :href="cabin.url">{{ cabin.name }}</Link></h3><p>{{ cabin.short_description }}</p><dl><div><dt>Гостей</dt><dd>до {{ cabin.max_guests }}</dd></div><div><dt>Площадь</dt><dd>{{ cabin.area_sqm ? `${cabin.area_sqm} м²` : '—' }}</dd></div></dl><ul><li v-for="amenity in cabin.amenities.slice(0, 3)" :key="amenity.slug">{{ amenity.name }}</li></ul><div class="cabin-card__price"><span>{{ formatPrice(cabin.price_from) }}</span><small v-if="cabin.price_is_demo">цена демо</small></div></div>
           </article>
         </div>
         <div v-else class="catalog-empty"><strong>Ничего не найдено</strong><p>Измените параметры фильтра, чтобы увидеть другие варианты.</p></div>

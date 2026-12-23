@@ -3,8 +3,10 @@ import { computed, reactive, ref, useTemplateRef } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import UiContainer from '../ui/ui-container.vue';
 import type { ScenarioListData, ServiceData } from '../../types/cabins';
+import { cmsHeading, cmsText } from '../../composables/use-cms';
+import type { PageContentBlock } from '../../types/cms';
 
-const props = defineProps<{ scenarios: ScenarioListData[] }>();
+const props = defineProps<{ scenarios: ScenarioListData[]; content?: PageContentBlock }>();
 const selectedId = ref<number>();
 const selector = useTemplateRef<HTMLElement>('selector');
 const failedImages = reactive(new Set<string>());
@@ -53,8 +55,9 @@ function formatPrice({ price, price_type }: ServiceData) {
   <section id="scenarios" class="scenarios" aria-labelledby="scenarios-title">
     <UiContainer>
       <div v-reveal class="scenarios__heading">
-        <p class="scenarios__eyebrow">04 / СЦЕНАРИИ ОТДЫХА</p>
-        <h2 id="scenarios-title">У каждого — свой способ отдыхать.</h2>
+        <p class="scenarios__eyebrow">{{ cmsText(content?.eyebrow, '04 / СЦЕНАРИИ ОТДЫХА') }}</p>
+        <h2 id="scenarios-title">{{ cmsHeading(content, 'У каждого — свой способ отдыхать.') }}</h2>
+        <p v-if="cmsText(content?.subtitle) || cmsText(content?.body)" class="scenarios__lead">{{ cmsText(content?.subtitle) || cmsText(content?.body) }}</p>
       </div>
 
       <div v-if="activeScenario" class="scenarios__layout">
@@ -168,6 +171,8 @@ function formatPrice({ price, price_type }: ServiceData) {
   line-height: .92;
   text-wrap: balance;
 }
+
+.scenarios__lead { max-inline-size: 50ch; }
 
 .scenarios__layout {
   display: grid;

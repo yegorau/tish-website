@@ -12,7 +12,7 @@ def test_index_page_renders(client, db):
     assert response.status_code == 200
 
 
-def test_unknown_url_uses_public_404(client: Client, settings) -> None:
+def test_unknown_url_uses_public_404(client: Client, settings, db) -> None:
     settings.DEBUG = False
     response = client.get('/missing-page/', HTTP_X_INERTIA='true')
     assert response.status_code == 404
@@ -21,7 +21,7 @@ def test_unknown_url_uses_public_404(client: Client, settings) -> None:
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(('path', 'query_budget'), [('/', 14), ('/cabins/', 3), ('/cabins/a-frame/', 5)])
+@pytest.mark.parametrize(('path', 'query_budget'), [('/', 14), ('/cabins/', 5), ('/cabins/a-frame/', 7)])
 def test_public_pages_query_budget(client: Client, path: str, query_budget: int) -> None:
     call_command('seed_demo', verbosity=0)
     with CaptureQueriesContext(connection) as queries:

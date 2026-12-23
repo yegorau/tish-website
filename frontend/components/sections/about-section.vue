@@ -16,17 +16,7 @@ interface AboutContent {
   highlights: string[];
 }
 
-withDefaults(defineProps<{ content?: AboutContent }>(), {
-  content: () => ({
-    eyebrow: '03 / О ПРОСТРАНСТВЕ',
-    title: 'Ближе к природе.',
-    titleContinuation: 'Дальше от лишнего.',
-    introduction: 'ТИШЬ — пространство архитектурных домов среди хвойного леса. Здесь нет случайных деталей: только продуманная архитектура, собственный ритм и природа, которая становится частью каждого дня.',
-    description: 'Отдельные дома, панорамные окна, приватные террасы и маршруты к воде. Всё, чтобы переключиться с городского темпа на свой.',
-    highlights: ['Архитектурные дома', 'Приватная территория', 'Лес и озеро'],
-  }),
-});
-
+defineProps<{ content: AboutContent }>();
 </script>
 
 <template>
@@ -45,7 +35,7 @@ withDefaults(defineProps<{ content?: AboutContent }>(), {
             <UiText class="about__description" tone="secondary">{{ content.description }}</UiText>
           </div>
           <ul v-reveal="80" class="about__highlights" role="list">
-            <li v-for="highlight in content.highlights" :key="highlight">{{ highlight }}</li>
+            <li v-for="(highlight, index) in content.highlights" :key="index">{{ highlight }}</li>
           </ul>
         </div>
 

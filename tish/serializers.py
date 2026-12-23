@@ -8,6 +8,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from urllib.parse import urlsplit
 
 from django.urls import reverse
 
@@ -18,7 +19,9 @@ from tish.models import (
     CabinImage,
     FAQItem,
     GalleryImage,
+    PageContent,
     Service,
+    SiteSettings,
     StayScenario,
     TerritoryPoint,
 )
@@ -28,6 +31,109 @@ def _uploaded_url(image_field) -> str:
     """Публичный URL загруженного через Admin файла, либо пустая строка."""
     name = getattr(image_field, 'name', '') or ''
     return image_field.url if name else ''
+
+
+def _public_link(value: str, *, allow_local: bool = False) -> str:
+    value = value.strip()
+    if not value or '\\' in value or any(char.isspace() or not char.isprintable() for char in value):
+        return ''
+    if allow_local and (value.startswith('#') or (value.startswith('/') and not value.startswith('//'))):
+        return value
+    try:
+        parts = urlsplit(value)
+        if parts.scheme in {'http', 'https'} and parts.hostname and parts.username is None:
+            return value
+    except ValueError:
+        pass
+    return ''
+
+
+@dataclass(frozen=True)
+class SiteSettingsData:
+    name: str
+    slogan: str
+    description: str
+    phone: str
+    email: str
+    address: str
+    telegram_url: str
+    whatsapp_url: str
+    meta_title: str
+    meta_description: str
+    logo_url: str
+    favicon_url: str
+    enable_about: bool
+    enable_scenarios: bool
+    enable_services: bool
+    enable_territory: bool
+    enable_gallery: bool
+    enable_faq: bool
+
+
+def serialize_site_settings(site: SiteSettings) -> SiteSettingsData:
+    return SiteSettingsData(
+        name=site.name,
+        slogan=site.slogan,
+        description=site.description,
+        phone=site.phone,
+        email=site.email,
+        address=site.address,
+        telegram_url=_public_link(site.telegram),
+        whatsapp_url=_public_link(site.whatsapp),
+        meta_title=site.meta_title,
+        meta_description=site.meta_description,
+        logo_url=_uploaded_url(site.logo),
+        favicon_url=_uploaded_url(site.favicon),
+        enable_about=site.enable_about,
+        enable_scenarios=site.enable_scenarios,
+        enable_services=site.enable_services,
+        enable_territory=site.enable_territory,
+        enable_gallery=site.enable_gallery,
+        enable_faq=site.enable_faq,
+    )
+
+
+@dataclass(frozen=True)
+class PageContentItemData:
+    title: str
+    text: str
+
+
+@dataclass(frozen=True)
+class PageContentData:
+    eyebrow: str
+    title: str
+    title_continuation: str
+    subtitle: str
+    body: str
+    cta_label: str
+    cta_url: str
+    secondary_cta_label: str
+    secondary_cta_url: str
+    items: list[PageContentItemData]
+
+
+def serialize_page_content(block: PageContent) -> PageContentData:
+    items = []
+    if isinstance(block.items, list):
+        for item in block.items[:PageContent.MAX_ITEMS]:
+            if not isinstance(item, dict):
+                continue
+            title, text = item.get('title'), item.get('text', '')
+            if isinstance(title, str) and title.strip() and isinstance(text, str):
+                items.append(PageContentItemData(title=title, text=text))
+    return PageContentData(
+        eyebrow=block.eyebrow,
+        title=block.title,
+        title_continuation=block.title_continuation,
+        subtitle=block.subtitle,
+        body=block.body,
+        cta_label=block.cta_label,
+        cta_url=_public_link(block.cta_url, allow_local=True),
+        secondary_cta_label=block.secondary_cta_label,
+        secondary_cta_url=_public_link(block.secondary_cta_url, allow_local=True),
+        items=items,
+    )
 
 
 @dataclass(frozen=True)

@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
+import { cmsText, useCms } from '../../composables/use-cms';
+import SiteHead from '../../components/layout/site-head.vue';
+import type { PageContent } from '../../types/cms';
 import SiteFooter from '../../components/layout/site-footer.vue';
 import SiteHeader from '../../components/layout/site-header.vue';
 import UiContainer from '../../components/ui/ui-container.vue';
 import CabinPhoto from '../../components/cabins/cabin-photo.vue';
 import type { CabinDetailData, ServiceData } from '../../types/cabins';
 
-const props = defineProps<{ cabin: CabinDetailData }>();
-const title = computed(() => props.cabin.meta_title || `${props.cabin.name} — ТИШЬ`);
+const props = defineProps<{ cabin: CabinDetailData; page_content: PageContent }>();
+const { brand } = useCms();
+const block = computed(() => props.page_content.cabin_detail);
+const bookingLabel = computed(() => cmsText(block.value?.cta_label, 'Оставить заявку'));
+const bookingNotice = 'Заявка не подтверждает бронирование.';
+const bookingCopy = computed(() => {
+  const text = cmsText(block.value?.body) || cmsText(block.value?.subtitle, 'Мы свяжемся, уточним детали и поможем выбрать подходящий домик.');
+  return text.includes(bookingNotice) ? text : `${text} ${bookingNotice}`;
+});
 const bookingUrl = computed(() => `/?cabin=${encodeURIComponent(props.cabin.slug)}#booking`);
 const additionalImages = computed(() => props.cabin.images.filter((image) => !image.is_cover).slice(0, 2));
 function formatPrice(price: string | null) { return price ? `от ${new Intl.NumberFormat('ru-RU').format(Number(price))} ₽` : 'Цена по запросу'; }
@@ -21,10 +31,10 @@ function formatServicePrice({ price, price_type }: ServiceData) {
 </script>
 
 <template>
-  <Head :title="title"><meta v-if="cabin.meta_description" head-key="description" name="description" :content="cabin.meta_description" /></Head>
-  <SiteHeader :links="[{ href: '/cabins/', label: 'Каталог' }, { href: bookingUrl, label: 'Оставить заявку' }]" />
+  <SiteHead />
+  <SiteHeader :links="[{ href: '/cabins/', label: 'Каталог' }, { href: bookingUrl, label: bookingLabel }]" />
   <main id="content">
-    <section class="show-hero"><UiContainer><Link class="back-link" href="/cabins/">← Все домики</Link><p class="show-kicker">{{ cabin.cabin_type.name }} <span>ТИШЬ / 04</span></p><h1>{{ cabin.name }}</h1><p class="show-intro">{{ cabin.description || cabin.short_description }}</p></UiContainer></section>
+    <section class="show-hero"><UiContainer><Link class="back-link" href="/cabins/">← Все домики</Link><p class="show-kicker">{{ cabin.cabin_type.name }} <span>{{ brand }} / 04</span></p><h1>{{ cabin.name }}</h1><p class="show-intro">{{ cabin.description || cabin.short_description }}</p></UiContainer></section>
     <section class="show-gallery" aria-label="Галерея домика">
       <UiContainer>
         <div v-reveal class="gallery-grid">
@@ -42,10 +52,10 @@ function formatServicePrice({ price, price_type }: ServiceData) {
       </UiContainer>
     </section>
     <section class="show-facts"><UiContainer><div v-reveal class="facts-grid"><div><span>Вместимость</span><strong>до {{ cabin.max_guests }} гостей</strong></div><div><span>Площадь</span><strong>{{ cabin.area_sqm ? `${cabin.area_sqm} м²` : 'Уточняется' }}</strong></div><div><span>Стоимость</span><strong>{{ formatPrice(cabin.price_from) }}</strong><small v-if="cabin.price_is_demo">Цена демонстрационная</small></div></div></UiContainer></section>
-    <section class="show-content"><UiContainer><div v-reveal class="content-columns"><div><p class="show-kicker">01 / Внутри</p><h2>Пространство<br /><em>для себя.</em></h2></div><div><p class="long-description">{{ cabin.description || cabin.short_description }}</p><ul class="amenity-list"><li v-for="amenity in cabin.amenities" :key="amenity.slug"><span>{{ amenity.icon }}</span>{{ amenity.name }}</li></ul></div></div></UiContainer></section>
-    <section v-if="cabin.services.length" class="show-services"><UiContainer><p class="show-kicker">02 / Дополнительно</p><h2>Можно добавить<br /><em>к своему дню.</em></h2><div v-reveal class="service-grid"><article v-for="service in cabin.services" :key="service.slug"><h3>{{ service.name }}</h3><p>{{ service.description }}</p><strong>{{ formatServicePrice(service) }}</strong></article></div></UiContainer></section>
-    <section v-if="cabin.scenarios.length" class="show-scenarios"><UiContainer><p class="show-kicker">03 / Сценарии</p><div v-reveal class="scenario-list"><div v-for="scenario in cabin.scenarios" :key="scenario.slug"><span>0{{ cabin.scenarios.indexOf(scenario) + 1 }}</span><h3>{{ scenario.name }}</h3><p>{{ scenario.short_description }}</p></div></div></UiContainer></section>
-    <section id="inquiry" class="show-cta"><UiContainer><p class="show-kicker">Ваш следующий шаг</p><h2>Оставьте заявку<br /><em>на тихий день.</em></h2><p>Мы свяжемся, уточним детали и поможем выбрать подходящий домик. Заявка не подтверждает бронирование.</p><a :href="bookingUrl" class="cta-button">Оставить заявку <span aria-hidden="true">↗</span></a></UiContainer></section>
+    <section class="show-content"><UiContainer><div v-reveal class="content-columns"><div><p class="show-kicker">{{ cmsText(block?.eyebrow, '01 / Внутри') }}</p><h2 class="[overflow-wrap:anywhere]">{{ cmsText(block?.title, 'Пространство') }}<br /><em>{{ cmsText(block?.title_continuation, 'для себя.') }}</em></h2></div><div><p class="long-description">{{ cabin.description || cabin.short_description }}</p><ul class="amenity-list"><li v-for="amenity in cabin.amenities" :key="amenity.slug"><span>{{ amenity.icon }}</span>{{ amenity.name }}</li></ul></div></div></UiContainer></section>
+    <section v-if="cabin.services.length" class="show-services"><UiContainer><p class="show-kicker">{{ cmsText(block?.items[0]?.title, '02 / Дополнительно') }}</p><h2 class="[overflow-wrap:anywhere]"><template v-if="cmsText(block?.items[0]?.text)">{{ block?.items[0]?.text }}</template><template v-else>Можно добавить<br /><em>к своему дню.</em></template></h2><div v-reveal class="service-grid"><article v-for="service in cabin.services" :key="service.slug"><h3>{{ service.name }}</h3><p>{{ service.description }}</p><strong>{{ formatServicePrice(service) }}</strong></article></div></UiContainer></section>
+    <section v-if="cabin.scenarios.length" class="show-scenarios"><UiContainer><p class="show-kicker">{{ cmsText(block?.items[1]?.title, '03 / Сценарии') }}</p><div v-reveal class="scenario-list"><div v-for="scenario in cabin.scenarios" :key="scenario.slug"><span>0{{ cabin.scenarios.indexOf(scenario) + 1 }}</span><h3>{{ scenario.name }}</h3><p>{{ scenario.short_description }}</p></div></div></UiContainer></section>
+    <section id="inquiry" class="show-cta"><UiContainer><p class="show-kicker">Ваш следующий шаг</p><h2 class="[overflow-wrap:anywhere]">Оставьте заявку<br /><em>на тихий день.</em></h2><p>{{ bookingCopy }}</p><a :href="bookingUrl" class="cta-button">{{ bookingLabel }} <span aria-hidden="true">↗</span></a></UiContainer></section>
   </main>
   <SiteFooter />
 </template>

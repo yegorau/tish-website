@@ -4,7 +4,11 @@ import { Link } from '@inertiajs/vue3';
 import type { CabinCardData } from '../../types/cabins';
 import CabinPhoto from './cabin-photo.vue';
 
-const props = defineProps<{ cabins: CabinCardData[] }>();
+import { cmsText } from '../../composables/use-cms';
+import type { PageContentBlock } from '../../types/cms';
+
+const props = defineProps<{ cabins: CabinCardData[]; content?: PageContentBlock }>();
+const eyebrow = computed(() => cmsText(props.content?.eyebrow, 'Выбор пространства').replace(/^\+\s*/, '') || 'Выбор пространства');
 
 const selectedIndex = ref(0);
 const wheelElement = ref<HTMLElement | null>(null);
@@ -158,13 +162,13 @@ function onKeydown(event: KeyboardEvent) {
   <section class="cabin-choice" :class="{ 'cabin-choice--with-cabins': cabins.length }" aria-labelledby="cabin-choice-title">
     <div class="cabin-choice__intro">
       <div>
-        <p class="section-kicker"><span aria-hidden="true">+</span> Выбор пространства</p>
+        <p class="section-kicker"><span aria-hidden="true">+</span> {{ eyebrow }}</p>
         <h2 id="cabin-choice-title">
-          <span class="cabin-choice__title">Домики, в которых<br /><em>слышно себя.</em></span>
-          <span v-if="cabins.length" class="cabin-choice__mobile-title section-kicker"><span aria-hidden="true">+</span> Выбор пространства</span>
+          <span class="cabin-choice__title">{{ cmsText(content?.title, 'Домики, в которых') }}<br /><em>{{ cmsText(content?.title_continuation, 'слышно себя.') }}</em></span>
+          <span v-if="cabins.length" class="cabin-choice__mobile-title section-kicker"><span aria-hidden="true">+</span> {{ eyebrow }}</span>
         </h2>
       </div>
-      <p class="cabin-choice__lead">Выберите свой ритм отдыха.<br /><span>Каждый дом — отдельный сценарий тишины.</span></p>
+      <p class="cabin-choice__lead">{{ cmsText(content?.subtitle, 'Выберите свой ритм отдыха.') }}<br /><span>{{ cmsText(content?.body, 'Каждый дом — отдельный сценарий тишины.') }}</span></p>
       <p v-if="cabins.length" class="cabin-choice__mobile-index">{{ selectionCount }}</p>
     </div>
 
@@ -246,7 +250,7 @@ function onKeydown(event: KeyboardEvent) {
             <li v-for="amenity in selectedCabin.amenities.slice(0, 3)" :key="amenity.slug">{{ amenity.name }}</li>
           </ul>
           <div class="cabin-choice__price-row"><p>{{ formattedPrice }}</p><small v-if="selectedCabin.price_is_demo">цена демо</small></div>
-          <Link class="cabin-choice__button" :href="selectedCabin.url">Подробнее <span aria-hidden="true">↗</span></Link>
+          <Link class="cabin-choice__button" :href="selectedCabin.url">{{ cmsText(content?.cta_label, 'Подробнее') }} <span aria-hidden="true">↗</span></Link>
         </div>
       </article>
     </div>

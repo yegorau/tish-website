@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
+import { cmsHref, useCms } from '../../composables/use-cms';
 import UiButton from '../ui/ui-button.vue';
 import UiContainer from '../ui/ui-container.vue';
 import UiLink from '../ui/ui-link.vue';
@@ -9,6 +10,9 @@ defineProps<{
   overHero?: boolean;
 }>();
 
+const { site, brand } = useCms();
+const logo = computed(() => cmsHref(site.value?.logo_url));
+const failedLogo = ref('');
 const menuOpen = ref(false);
 const menuToggle = useTemplateRef<InstanceType<typeof UiButton>>('menuToggle');
 
@@ -24,7 +28,10 @@ function closeOnEscape(event: KeyboardEvent) {
   <header id="top" class="site-header" :class="{ 'site-header--over-hero': overHero }" @keydown.esc="closeOnEscape">
     <UiContainer class="site-header__inner">
       <UiLink class="site-header__skip" href="#content">К содержанию</UiLink>
-      <UiLink class="site-header__brand" href="/" inertia variant="plain" aria-label="ТИШЬ — главная">ТИШЬ</UiLink>
+      <UiLink class="site-header__brand" href="/" inertia variant="plain" :aria-label="`${brand} — главная`">
+        <img v-if="logo && logo !== failedLogo" :src="logo" width="128" height="44" alt="" @error="failedLogo = logo" />
+        <span v-else>{{ brand }}</span>
+      </UiLink>
       <UiButton
         ref="menuToggle"
         class="site-header__toggle"
@@ -62,7 +69,7 @@ function closeOnEscape(event: KeyboardEvent) {
 
 .site-header__inner {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   min-block-size: 4.5rem;
 }
@@ -94,7 +101,12 @@ function closeOnEscape(event: KeyboardEvent) {
   font-weight: 800;
   letter-spacing: -0.07em;
   line-height: 1;
+  max-inline-size: 100%;
+  min-inline-size: 0;
 }
+
+.site-header__brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-header__brand img { max-inline-size: 100%; block-size: 2.75rem; object-fit: contain; object-position: left center; }
 
 .site-header__toggle {
   min-block-size: 2.75rem;

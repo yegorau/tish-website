@@ -1,15 +1,25 @@
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 import os
 import re
 from pathlib import Path
+from types import ModuleType
 from urllib.parse import urlsplit
 
 import pytest
+from django.core.files.base import ContentFile
 from django.core.management import call_command
+from django.urls import path
+from django.views.static import serve
+from PIL import Image
 from playwright.sync_api import Browser, Page, Response, expect, sync_playwright
 
-from tish.models import BookingRequest, Cabin, CabinImage, FAQItem, GalleryImage, Service, StayScenario, TerritoryPoint
+from tish import urls
+from tish.models import (
+    BookingRequest, Cabin, CabinImage, FAQItem, GalleryImage, PageContent, Service, SiteSettings,
+    StayScenario, TerritoryPoint,
+)
 
 PLACEHOLDER_PATHS = {
     f'/{path}' for path in re.findall(
@@ -64,6 +74,195 @@ def page(browser: Browser) -> Iterator[Page]:
     assert not problems, problems
 
 
+@pytest.mark.parametrize('width', [390, 768, 1440])
+def test_cms_section_visibility(page: Page, site: str, width: int) -> None:
+    page.set_viewport_size({'width': width, 'height': 900})
+    section_ids = ['about', 'scenarios', 'services', 'territory', 'gallery', 'faq']
+
+    def assert_sections(expected: list[str]) -> None:
+        expect(page.locator('#hero-title')).to_be_visible()
+        expect(page.locator('#booking form')).to_be_visible()
+        ids = page.locator('main > [id]').evaluate_all('(elements) => elements.map(element => element.id)')
+        assert ids == ['cabins', *expected, 'booking']
+        assert page.locator('a[href^="#"]').evaluate_all(
+            '(links) => links.every(link => document.getElementById(link.hash.slice(1)))'
+        )
+        assert page.evaluate('document.documentElement.scrollWidth === document.documentElement.clientWidth')
+
+    page.goto(site)
+    assert_sections(section_ids)
+    expect(page.locator('a[href="#territory"]')).to_have_count(2)
+    page.get_by_role('link', name='Смотреть территорию').click()
+    expect(page).to_have_url(f'{site}/#territory')
+    expect(page.locator('#territory')).to_be_in_viewport()
+    page.get_by_role('link', name='К началу', exact=True).click()
+    expect(page).to_have_url(f'{site}/#top')
+
+    site_settings = SiteSettings.objects.filter(key=SiteSettings.KEY)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        worker.submit(site_settings.update, **{f'enable_{key}': False for key in section_ids}).result()
+        worker.submit(PageContent.objects.update, is_published=False).result()
+    page.goto(site)
+    assert_sections([])
+    expect(page.locator('a[href="#territory"]')).to_have_count(0)
+    page.get_by_role('link', name='Выбрать домик').click()
+    expect(page).to_have_url(f'{site}/#cabins')
+    expect(page.locator('#cabins')).to_be_in_viewport()
+    page.get_by_role('link', name='К началу', exact=True).click()
+    expect(page).to_have_url(f'{site}/#top')
+    menu = page.get_by_role('button', name='Меню')
+    if menu.is_visible():
+        menu.click()
+    page.get_by_role('navigation', name='Основная навигация').get_by_role('link', name='Домики').click()
+    expect(page).to_have_url(f'{site}/cabins/')
+    page.locator('#catalog h3 a').filter(has_text='Барнхаус').click()
+    expect(page).to_have_url(f'{site}/cabins/barnhouse/')
+    page.locator('#inquiry').get_by_role('link', name='Оставить заявку').click()
+    expect(page).to_have_url(f'{site}/?cabin=barnhouse#booking')
+    expect(page.locator('#booking select').first).to_have_value('barnhouse')
+
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        worker.submit(site_settings.update, **{f'enable_{key}': True for key in section_ids}).result()
+        worker.submit(TerritoryPoint.objects.update, is_published=False).result()
+    page.goto(site)
+    assert_sections([key for key in section_ids if key != 'territory'])
+    expect(page.locator('a[href="#territory"]')).to_have_count(0)
+
+
+@pytest.fixture
+def cms_media(settings, tmp_path) -> None:
+    # The live server has no Granian /media mount. Expose only the test uploads.
+    settings.MEDIA_ROOT = tmp_path
+    urlconf = ModuleType('cms_media_urls')
+    urlconf.urlpatterns = [path('media/<path:path>', serve, {'document_root': tmp_path}), *urls.urlpatterns]
+    urlconf.handler404 = urls.handler404
+    settings.ROOT_URLCONF = urlconf
+
+
+@pytest.mark.parametrize('width', [390, 768, 1440])
+def test_cms_editorial_content_and_brand(cms_media, page: Page, site: str, width: int) -> None:
+    page.set_viewport_size({'width': width, 'height': 900})
+    seo = 'Лес & Озеро <QA>'
+    logo_data = BytesIO()
+    icon_data = BytesIO()
+    Image.new('RGB', (120, 32), 'green').save(logo_data, 'PNG')
+    Image.new('RGB', (32, 32), 'blue').save(icon_data, 'PNG')
+
+    def edit_cms() -> tuple[str, str]:
+        settings = SiteSettings.objects.get(key=SiteSettings.KEY)
+        settings.name = 'Лес и озеро'
+        settings.meta_title = seo
+        settings.meta_description = 'Описание сайта & «QA»'
+        settings.phone = '+1 (202) 555-0100'
+        settings.email = 'qa@example.com'
+        settings.address = 'Адрес QA'
+        settings.telegram = 'https://t.me/example'
+        settings.whatsapp = 'https://wa.me/12025550100'
+        settings.logo.save('logo.png', ContentFile(logo_data.getvalue()), save=False)
+        settings.favicon.save('favicon.png', ContentFile(icon_data.getvalue()), save=False)
+        settings.save()
+        blocks = {
+            'hero': {'title': 'Герой <QA>', 'cta_label': 'К домикам', 'secondary_cta_label': '', 'secondary_cta_url': '',
+                     'items': [{'title': 'Сцена леса', 'text': ''}, {'title': 'Сцена озера', 'text': 'Вторая строка'}]},
+            'wheel': {'title': 'Выбор QA', 'eyebrow': 'Домики QA', 'cta_label': 'Узнать больше'},
+            'about': {'title': 'О пространстве QA', 'body': 'Вводный текст QA',
+                      'items': [{'title': 'Преимущество QA', 'text': 'Описание преимущества'}]},
+            'scenarios': {'title': 'Сценарии QA', 'subtitle': 'Вводный текст сценариев QA'},
+            'services': {'title': 'Услуги QA'}, 'territory': {'title': 'Территория QA'},
+            'gallery_heading': {'title': 'Галерея QA'}, 'faq_heading': {'title': 'Вопросы QA'},
+            'booking': {'title': 'Заявка QA', 'cta_label': 'Отправить запрос'},
+            'footer': {'subtitle': 'Футер QA', 'eyebrow': 'Пометка QA'},
+            'catalog': {'title': 'Каталог QA', 'items': [{'title': 'Сколько гостей?', 'text': ''}]},
+            'cabin_detail': {'title': 'Внутри QA', 'cta_label': 'Связаться с нами'},
+            'not_found': {'title': 'Ошибка QA', 'cta_url': 'javascript:void(0)'},
+        }
+        for key, changes in blocks.items():
+            PageContent.objects.filter(key=key).update(**changes)
+        Cabin.objects.filter(slug='a-frame').update(meta_title='SEO А-фрейма', meta_description='Описание А-фрейма')
+        return settings.logo.url, settings.favicon.url
+
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        logo_url, favicon_url = worker.submit(edit_cms).result()
+    response = page.goto(site)
+    assert response and f'rel="icon" href="{favicon_url}"' in response.text()
+    expect(page).to_have_title(seo)
+    expect(page.locator('meta[name="description"]')).to_have_attribute('content', 'Описание сайта & «QA»')
+    logo = page.get_by_role('link', name='Лес и озеро — главная')
+    expect(logo.locator('img')).to_have_attribute('src', logo_url)
+    expect(logo.locator('img')).to_have_js_property('naturalWidth', 120)
+    expect(logo.locator('img')).to_have_css('object-fit', 'contain')
+    assert page.request.get(f'{site}{favicon_url}').ok
+    expect(page.locator('link[rel="icon"]')).to_have_attribute('href', favicon_url)
+    for selector, text in {
+        '#hero-title': 'Герой <QA>', '#about-title': 'О пространстве QA', '#scenarios-title': 'Сценарии QA',
+        '#services-title': 'Услуги QA', '#territory-title': 'Территория QA', '#gallery-title': 'Галерея QA',
+        '#faq-title': 'Вопросы QA', '#booking-title': 'Заявка QA', '#cabin-choice-title': 'Домики QA',
+    }.items():
+        expect(page.locator(selector)).to_contain_text(text)
+    expect(page.locator('#about')).to_contain_text('Вводный текст QA')
+    expect(page.locator('#about')).to_contain_text('Преимущество QA — Описание преимущества')
+    expect(page.locator('#scenarios')).to_contain_text('Вводный текст сценариев QA')
+    expect(page.get_by_role('button', name='Отправить запрос')).to_be_visible()
+    expect(page.locator('#booking form')).to_contain_text('Заявка не подтверждает бронирование.')
+    footer = page.locator('footer')
+    for value in ('Лес и озеро', 'Адрес QA', 'Футер QA', 'Пометка QA'):
+        expect(footer).to_contain_text(value)
+    expect(footer.get_by_role('link', name='+1 (202) 555-0100')).to_have_attribute('href', 'tel:+12025550100')
+    expect(footer.get_by_role('link', name='qa@example.com')).to_have_attribute('href', 'mailto:qa@example.com')
+    for label, href in [('Telegram', 'https://t.me/example'), ('WhatsApp', 'https://wa.me/12025550100')]:
+        expect(footer.get_by_role('link', name=label)).to_have_attribute('href', href)
+        expect(footer.get_by_role('link', name=label)).to_have_attribute('rel', 'noopener noreferrer')
+    expect(page.locator('.hero__text-link')).to_have_count(0)
+    page.emulate_media(reduced_motion='no-preference')
+    expect(page.locator('.hero__line--forest')).to_have_text('Сцена леса')
+    expect(page.locator('.hero__line--lake')).to_contain_text('Вторая строка')
+    page.emulate_media(reduced_motion='reduce')
+    page.get_by_role('link', name='К домикам').click()
+    expect(page).to_have_url(f'{site}/#cabins')
+    assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+
+    # Use an actual Inertia visit to verify head elements are replaced, not duplicated.
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        worker.submit(SiteSettings.objects.update, favicon='', phone='', email='', telegram='', whatsapp='').result()
+    page.evaluate('window.cmsNavigationMarker = true')
+    menu = page.get_by_role('button', name='Меню')
+    if menu.is_visible():
+        menu.click()
+    page.get_by_role('navigation', name='Основная навигация').get_by_role('link', name='Домики').click()
+    expect(page).to_have_url(f'{site}/cabins/')
+    assert page.evaluate('window.cmsNavigationMarker')
+    expect(page.locator('h1')).to_contain_text('Каталог QA')
+    expect(page.get_by_label('Сколько гостей?')).to_be_visible()
+    expect(page.locator('link[rel="icon"]')).to_have_attribute('href', 'data:,')
+    expect(page.locator('head title, head meta[name="description"]')).to_have_count(2)
+    expect(page.locator('footer .site-footer__contacts')).to_have_count(0)
+    assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+    page.locator('#catalog h3 a').filter(has_text='А-фрейм').click()
+    expect(page).to_have_title('SEO А-фрейма')
+    expect(page.locator('meta[name="description"]')).to_have_attribute('content', 'Описание А-фрейма')
+    expect(page.locator('.show-content h2')).to_contain_text('Внутри QA')
+    expect(page.locator('#inquiry a')).to_have_attribute('href', '/?cabin=a-frame#booking')
+    expect(page.locator('#inquiry a')).to_contain_text('Связаться с нами')
+    assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+
+    response = page.goto(f'{site}/cabins/missing/')
+    assert response and response.status == 404
+    expect(page).to_have_title(seo)
+    expect(page.locator('h1')).to_contain_text('Ошибка QA')
+    expect(page.get_by_role('link', name='Вернуться в каталог')).to_have_attribute('href', '/cabins/')
+    assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        worker.submit(PageContent.objects.filter(key='hero').update, is_published=False).result()
+        worker.submit(PageContent.objects.filter(key='about').update, title='', body=' ', items=[]).result()
+        worker.submit(SiteSettings.objects.update, logo='').result()
+    page.goto(site)
+    expect(page.locator('#hero-title')).to_have_text('Лес и озеро')
+    expect(page.locator('#about-title')).to_contain_text('Ближе к природе.')
+    expect(page.get_by_role('link', name='Лес и озеро — главная')).to_have_text('Лес и озеро')
+    expect(page.locator('.hero__text-link')).to_have_attribute('href', '#territory')
+
+
 def test_canonical_catalog_and_history(page: Page, site: str) -> None:
     response = page.goto(f'{site}/cabins')
     assert response and response.status == 200 and response.request.redirected_from
@@ -99,11 +298,11 @@ def test_canonical_catalog_and_history(page: Page, site: str) -> None:
     page.go_forward()
     expect(catalog).to_be_visible()
     expect(page.locator('#about, #booking, #hero-title')).to_have_count(0)
-    for path, title in (
-        ('/cabins/missing-demo-cabin/', 'Кажется, этот домик исчез.'),
+    for url_path, title in (
+        ('/cabins/missing-demo-cabin/', 'Страница не найдена.'),
         ('/missing-demo-page/', 'Страница не найдена.'),
     ):
-        response = page.goto(f'{site}{path}')
+        response = page.goto(f'{site}{url_path}')
         assert response and response.status == 404
         expect(page.get_by_role('heading', name=title)).to_be_visible()
         expect(page.get_by_role('link', name='Вернуться в каталог')).to_have_attribute('href', '/cabins/')
@@ -166,13 +365,13 @@ def test_responsive_pages(page: Page, site: str, width: int) -> None:
     with ThreadPoolExecutor(max_workers=1) as worker:
         slugs = worker.submit(list, Cabin.objects.values_list('slug', flat=True)).result()
     paths = ['/', '/cabins/', *(f'/cabins/{slug}/' for slug in slugs)]
-    for path in paths:
-        response = page.goto(f'{site}{path}')
+    for url_path in paths:
+        response = page.goto(f'{site}{url_path}')
         assert response and response.status == 200
         expect(page.locator('h1')).to_be_visible()
         page.evaluate('document.fonts.ready.then(() => true)')
         overflow = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
-        assert overflow <= 0, f'{width}px {path}: {overflow}px overflow'
+        assert overflow <= 0, f'{width}px {url_path}: {overflow}px overflow'
         title_fits = page.locator('h1').evaluate('''(heading) => {
             const range = document.createRange();
             range.selectNodeContents(heading);

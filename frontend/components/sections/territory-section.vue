@@ -5,8 +5,10 @@ import UiContainer from '../ui/ui-container.vue';
 import UiLink from '../ui/ui-link.vue';
 import UiMediaPlaceholder from '../ui/ui-media-placeholder.vue';
 import type { TerritoryPointData, TerritoryPointType, TerritoryServiceData } from '../../types/territory';
+import { cmsHeading, cmsText } from '../../composables/use-cms';
+import type { PageContentBlock } from '../../types/cms';
 
-const props = defineProps<{ points: TerritoryPointData[] }>();
+const props = defineProps<{ points: TerritoryPointData[]; content?: PageContentBlock }>();
 
 /*!
  * Icon outlines adapted from Lucide, copyright (c) 2026 Lucide Icons and Contributors.
@@ -49,9 +51,9 @@ function formatPrice({ price, price_type }: TerritoryServiceData) {
   <section id="territory" class="territory" aria-labelledby="territory-title">
     <UiContainer>
       <header v-reveal class="territory__heading">
-        <p class="territory__eyebrow">06 / ТЕРРИТОРИЯ</p>
-        <h2 id="territory-title">Место, где можно замедлиться.</h2>
-        <p class="territory__subtitle">Шесть архитектурных домов среди леса. Тропинки к воде, баня и пространства для отдыха — всё на одной территории.</p>
+        <p class="territory__eyebrow">{{ cmsText(content?.eyebrow, '06 / ТЕРРИТОРИЯ') }}</p>
+        <h2 id="territory-title">{{ cmsHeading(content, 'Место, где можно замедлиться.') }}</h2>
+        <p class="territory__subtitle">{{ cmsText(content?.subtitle) || cmsText(content?.body, 'Шесть архитектурных домов среди леса. Тропинки к воде, баня и пространства для отдыха — всё на одной территории.') }}</p>
       </header>
 
       <div v-if="points.length" class="territory__layout">

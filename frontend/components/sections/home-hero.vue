@@ -1,6 +1,34 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
+import { cmsHref, cmsText, externalLinkAttrs, useCms } from '../../composables/use-cms';
+import type { PageContentBlock } from '../../types/cms';
 import UiContainer from '../ui/ui-container.vue';
+
+const props = defineProps<{ showTerritoryLink: boolean; content?: PageContentBlock }>();
+const { site, brand } = useCms();
+const title = computed(() => {
+  const text = cmsText(props.content?.title);
+  return !text || text === 'ТИШЬ' ? brand.value : text;
+});
+const continuation = computed(() => cmsText(props.content?.title_continuation));
+const defaultDescriptor = 'Архитектурные дома среди леса и воды';
+const descriptor = computed(() => cmsText(props.content?.subtitle) || cmsText(props.content?.body)
+  || cmsText(site.value?.slogan, defaultDescriptor));
+const forestCaption = computed(() => props.content?.items[0]);
+const lakeCaption = computed(() => props.content?.items[1]);
+
+function visibleHref(href: string) {
+  if (props.showTerritoryLink) return href;
+  const url = new URL(href, window.location.href);
+  return url.origin === window.location.origin && url.pathname === '/' && url.hash === '#territory' ? '' : href;
+}
+
+const primaryHref = computed(() => visibleHref(cmsHref(props.content?.cta_url) || '#cabins'));
+const secondaryHref = computed(() => {
+  if (!props.content) return visibleHref('#territory');
+  const href = cmsHref(props.content.secondary_cta_url);
+  return href && cmsText(props.content.secondary_cta_label) ? visibleHref(href) : '';
+});
 
 const assetBase = new URL(import.meta.env.BASE_URL, import.meta.url);
 const architecture = new URL('images/hero/hero-scene-01-architecture.webp', assetBase).href;
@@ -109,19 +137,24 @@ onUnmounted(() => {
 
       <UiContainer class="hero__content">
         <div class="hero__intro" :style="{ opacity: scene.introCopy }">
-          <p class="hero__eyebrow">Архитектура тишины — 01</p>
-          <h1 id="hero-title">ТИШЬ</h1>
-          <p class="hero__descriptor">Архитектурные дома<br />среди леса и воды</p>
+          <p class="hero__eyebrow">{{ cmsText(content?.eyebrow, 'Архитектура тишины — 01') }}</p>
+          <h1 id="hero-title" :class="{ 'hero__title--long': title.length > 10 || continuation }">
+            {{ title }}<template v-if="continuation"><br />{{ continuation }}</template>
+          </h1>
+          <p class="hero__descriptor">
+            <template v-if="descriptor === defaultDescriptor">Архитектурные дома<br />среди леса и воды</template>
+            <template v-else>{{ descriptor }}</template>
+          </p>
           <div class="hero__actions" :inert="scene.introCopy < 1">
-            <a class="hero__button" href="#cabins">Выбрать домик</a>
-            <a class="hero__text-link" href="#territory">Смотреть территорию</a>
+            <a v-if="primaryHref" class="hero__button" :href="primaryHref" v-bind="externalLinkAttrs(primaryHref)">{{ cmsText(content?.cta_label, 'Выбрать домик') }}</a>
+            <a v-if="secondaryHref" class="hero__text-link" :href="secondaryHref" v-bind="externalLinkAttrs(secondaryHref)">{{ cmsText(content?.secondary_cta_label, 'Смотреть территорию') }}</a>
           </div>
         </div>
         <p v-if="animated" class="hero__line hero__line--forest" :style="{ opacity: scene.forestCopy }">
-          Ближе к природе.
+          {{ cmsText(forestCaption?.title, 'Ближе к природе.') }}<template v-if="cmsText(forestCaption?.text)"><br />{{ forestCaption?.text }}</template>
         </p>
         <p v-if="animated" class="hero__line hero__line--lake" :style="{ opacity: scene.lakeCopy }">
-          Исчезнуть из шума.<br />Остаться в тишине.
+          {{ cmsText(lakeCaption?.title, 'Исчезнуть из шума.') }}<template v-if="!lakeCaption || cmsText(lakeCaption.text)"><br />{{ lakeCaption ? lakeCaption.text : 'Остаться в тишине.' }}</template>
         </p>
 
         <p v-if="animated" class="hero__guide" :style="{ opacity: scene.guide }" aria-hidden="true">
@@ -202,6 +235,7 @@ onUnmounted(() => {
   inline-size: fit-content;
   max-inline-size: calc(100% - 2 * var(--gutter));
   color: var(--color-ink);
+  overflow-wrap: anywhere;
 }
 
 .hero__eyebrow {
@@ -219,6 +253,8 @@ h1 {
   letter-spacing: -.065em;
   line-height: .86;
 }
+
+h1.hero__title--long { font-size: clamp(2.5rem, 8vw, 8rem); }
 
 .hero__descriptor {
   max-inline-size: 24ch;
@@ -238,6 +274,7 @@ h1 {
   letter-spacing: -.035em;
   line-height: 1.12;
   text-wrap: balance;
+  overflow-wrap: anywhere;
   pointer-events: none;
 }
 

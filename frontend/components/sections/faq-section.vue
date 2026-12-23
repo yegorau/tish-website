@@ -3,8 +3,10 @@ import { ref } from 'vue';
 import UiContainer from '../ui/ui-container.vue';
 import UiText from '../ui/ui-text.vue';
 import type { FAQItemData } from '../../types/faq';
+import { cmsHeading, cmsText } from '../../composables/use-cms';
+import type { PageContentBlock } from '../../types/cms';
 
-defineProps<{ items: FAQItemData[] }>();
+defineProps<{ items: FAQItemData[]; content?: PageContentBlock }>();
 
 const openId = ref<number | null>(null);
 </script>
@@ -13,8 +15,9 @@ const openId = ref<number | null>(null);
   <section v-if="items.length" id="faq" class="faq" aria-labelledby="faq-title">
     <UiContainer class="faq__layout">
       <header v-reveal>
-        <UiText variant="label" tone="secondary" class="faq__label">08 / ВОПРОСЫ И ОТВЕТЫ</UiText>
-        <UiText id="faq-title" as="h2" variant="title" class="faq__title">Прежде чем оказаться в тишине.</UiText>
+        <UiText variant="label" tone="secondary" class="faq__label">{{ cmsText(content?.eyebrow, '08 / ВОПРОСЫ И ОТВЕТЫ') }}</UiText>
+        <UiText id="faq-title" as="h2" variant="title" class="faq__title">{{ cmsHeading(content, 'Прежде чем оказаться в тишине.') }}</UiText>
+        <UiText v-if="cmsText(content?.subtitle) || cmsText(content?.body)" tone="secondary">{{ cmsText(content?.subtitle) || cmsText(content?.body) }}</UiText>
       </header>
 
       <ul v-reveal class="faq__items" role="list">

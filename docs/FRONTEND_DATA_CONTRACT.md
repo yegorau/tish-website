@@ -36,6 +36,61 @@
 7. **URL:** маршруты именованные — `cabins` (`/cabins/`), `cabin_detail`
    (`/cabins/<slug>/`). На клиенте использовать `<Link>` из `@inertiajs/vue3`.
 
+## Общие публичные пропсы CMS (CMS 3.1–3.2)
+
+Каждая публичная Inertia-страница (`Index`, `Cabins/Index`, `Cabins/Show`, `Errors/NotFound`)
+получает `site_settings` и `page_content` в дополнение к прежним пропсам.
+
+- `site_settings`: объект с публичным названием `name`, слоганом `slogan`, описанием
+  `description`, контактами `phone`, `email`, `address`, SEO-полями `meta_title`,
+  `meta_description`, URL изображений `logo_url`, `favicon_url` и шестью булевыми флагами
+  `enable_about`, `enable_scenarios`, `enable_services`, `enable_territory`, `enable_gallery`,
+  `enable_faq`. `telegram_url` и `whatsapp_url` содержат явно настроенные HTTP(S)-ссылки
+  или `""`; из демоника и номера ссылки не генерируются. Других полей соцсетей в модели нет.
+  Отсутствующие строки и изображения обозначаются `""`. Если singleton отсутствует, GET
+  не создаёт запись: действуют значения модели по умолчанию (все секции разрешены).
+- `page_content`: словарь опубликованных блоков по стабильным ключам. Главная получает
+  `hero`, `wheel`, `about`, `scenarios`, `services`, `territory`, `gallery_heading`,
+  `faq_heading`, `booking`; каталог — `catalog`, детальная — `cabin_detail`, 404 — `not_found`.
+  `footer` доступен на всех этих страницах. Отсутствующие и неопубликованные ключи
+  опускаются; если блоков нет, приходит `{}`. Блок содержит строки `eyebrow`, `title`,
+  `title_continuation`, `subtitle`, `body`, `cta_label`, `cta_url`, `secondary_cta_label`,
+  `secondary_cta_url` и `items: { title: string, text: string }[]`. CTA допускают путь от
+  корня сайта, фрагмент или HTTP(S)-ссылку; неподходящий URL заменяется на `""`.
+- Служебные поля записей, произвольные ключи из `items` и данные заявок не передаются.
+- `page_meta: { title: string, description: string }` — разрешённые метаданные для Django HTML
+  и Inertia `Head`. Приоритет для каждого поля: индивидуальное SEO домика → общее SEO
+  `SiteSettings` → существующий заголовок с актуальным брендом / подходящее описание.
+  У `PageContent` нет собственных SEO-полей, редакционные заголовки их не подменяют.
+
+### Карта полей CMS 3.2
+
+| Поле Django → Inertia prop | Компонент → элемент |
+|---|---|
+| `SiteSettings.name` → `site_settings.name` | Header/Footer → бренд; Hero и «О пространстве» → резервный бренд; каталог/домик/404 → фирменные подписи; `page_meta` → резервный title |
+| `SiteSettings.logo/favicon` → `site_settings.logo_url/favicon_url` | Header → логотип с текстовым fallback; Django HTML / `SiteHead` → одна иконка вкладки |
+| `SiteSettings.slogan/description` → `site_settings.slogan/description` | Footer → резервное описание; слоган также резерв для подписи Hero, описание — резерв для meta description |
+| `SiteSettings.phone/email/address/telegram/whatsapp` → `site_settings.phone/email/address/telegram_url/whatsapp_url` | Footer → реальные контакты; Telegram и WhatsApp требуют полного HTTP(S)-адреса |
+| `SiteSettings.enable_*` → `visible_sections.*` | Главная → монтирование шести секций; правило не менялось |
+| `Cabin.meta_*`, `SiteSettings.meta_*` → `page_meta` | Django HTML и `SiteHead` → title и description (единый расчёт) |
+| `PageContent[hero]` → `page_content.hero` | HomeHero → `eyebrow`, `title`, `title_continuation`, `subtitle` (или `body`), обе CTA; `items[0]` / `items[1]` — лес / озеро (`title` и вторая строка `text`) |
+| `PageContent[wheel]` → `page_content.wheel` | CabinWheel на главной → `eyebrow` (включая мобильную подпись), `title`, `title_continuation`, `subtitle`, `body`, `cta_label` (адрес берётся из выбранного `Cabin`) |
+| `PageContent[about]` → `page_content.about` | AboutSection → `eyebrow`, `title`, `title_continuation`, `body` (вводный текст), `subtitle` (описание), `items` (преимущества) |
+| `PageContent[scenarios/services/territory/gallery_heading/faq_heading]` → одноимённые ключи `page_content` | Соответствующие секции → `eyebrow`, `title` + `title_continuation`, `subtitle` или `body` (вступление) |
+| `PageContent[booking]` → `page_content.booking` | BookingSection → `eyebrow`, `title` + `title_continuation`, `body` (или `subtitle`), `cta_label` кнопки отправки; юридические тексты и адрес POST фиксированы |
+| `PageContent[catalog]` → `page_content.catalog` | Cabins/Index → `eyebrow`, `title`, `title_continuation`, `body` (или `subtitle`); `items[0..3].title` — подписи фильтров «Гости», «Тип размещения», «Удобства», «Сортировка» |
+| `PageContent[cabin_detail]` → `page_content.cabin_detail` | Cabins/Show → `title`/`title_continuation` секции «Внутри», `eyebrow` над ней, `body` (или `subtitle`) у заявки, `cta_label` в Header и в секции заявки; `items[0..1].title` — подписи «Дополнительно» и «Сценарии», `items[0].text` — заголовок секции услуг |
+| `PageContent[footer]` → `page_content.footer` | SiteFooter → `subtitle` под брендом, `body` в примечаниях, `eyebrow` вместо демопометки, `cta_label`/`cta_url` ссылки «К началу»; бренд только из `SiteSettings` |
+| `PageContent[not_found]` → `page_content.not_found` | Errors/NotFound → `eyebrow`, `title`, `title_continuation`, `body` (или `subtitle`) и обе CTA |
+
+Неопубликованный или отсутствующий блок возвращает прежнюю разметку с прежними
+значениями. Пустые основные поля используют fallback, дополнительные поля без
+fallback не выводятся. Для вторичной CTA Hero опубликованный блок с пустой парой
+полей скрывает ссылку; в 404 и Footer штатная навигация сохраняется. CTA Hero
+на скрытую территорию не выводится даже при явно заданном адресе этой секции.
+Поля ссылок не меняют маршруты формы и карточек. `items` позиционны: без элементов
+действует прежний текст, не следует удалять первый пункт, чтобы изменить только второй.
+
 ## Маршрут 0: главная `/`
 
 - Метод: GET. Вьюха: `index`. Компонент Inertia: **`Index`**.
@@ -50,6 +105,12 @@
   "territory_points": [ /* TerritoryPointData[] — только опубликованные точки, по sort_order, id (этап 6.1) */ ],
   "gallery_images": [ /* GalleryImageData[] — только опубликованные кадры, по sort_order, id (этап 7) */ ],
   "faq_items": [ /* FAQItemData[] — только опубликованные вопросы, по sort_order, id (этап 8) */ ],
+  "site_settings": { /* см. общие пропсы CMS */ },
+  "page_content": { /* см. общие пропсы CMS */ },
+  "page_meta": { /* см. общие пропсы CMS */ },
+  "visible_sections": {
+    "about": true, "scenarios": true, "services": true, "territory": true, "gallery": true, "faq": true
+  }, // вычисленная на сервере видимость, не просто значения флагов
   "booking_action": "/booking/request/", // POST формы (имя маршрута: booking_request)
   "booking_cabin": "",                 // публичный slug из ?cabin=… либо пустая строка
   "csrf_token": "…",                    // маскированный токен Django для X-CSRFToken
@@ -57,6 +118,14 @@
   "errors": {}                          // ошибки полей формы после неуспешной отправки
 }
 ```
+
+- `visible_sections` решает, какие секции монтировать. Коллекции сценариев, услуг,
+  точек территории, галереи и FAQ приходят как `[]`, если флаг выключен или нет
+  опубликованных элементов. «О пространстве» имеет статический
+  fallback, поэтому для него достаточно `enable_about`. Публикация `PageContent`
+  не влияет на эти правила, Hero, выбор домика, навигацию и форму. Header и Hero
+  показывают ссылки на `#territory` только при `visible_sections.territory = true`.
+  На связанные данные детальной страницы домика флаги главной не влияют.
 
 - Пропс `services` (этап 5.3) — независимый список всех опубликованных
   услуг (`Service.objects.published()`, сортировка `sort_order, id` —
@@ -134,7 +203,7 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 ```
 
 - Неизвестный или неопубликованный `slug` → ответ **404** с компонентом
-  **`Errors/NotFound`** и пропсом `{ "slug": "<запрошенный slug>" }`.
+  **`Errors/NotFound`**, пропсом `slug` с запрошенным slug и общими пропсами CMS.
   Inertia-клиент получает страницу с HTTP-статусом 404 (не редирект).
   Другие несуществующие URL при `DEBUG=False` используют этот компонент с `slug: ""`.
 
@@ -301,7 +370,6 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 
 ## Чего в контракте сейчас НЕТ (отдельные этапы)
 
-`PageContent` и объект `SiteSettings` во frontend-пропсы не передаются.
 Записи `BookingRequest` доступны только в Django Admin. Точки карты территории
 передаются пропсом `territory_points` главной (`TerritoryPointData`,
 этап 6.1); интерфейс самой карты — этап 6.2. Сценарии на детальной
@@ -314,12 +382,12 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 
 1. `frontend/pages/Cabins/Index.vue` — каталог: карточки, фильтры по
    гостям/удобствам/типу (клиентские на демонаборе), сортировка, состояние
-   «ничего не найдено». Пропс: `cabins: CabinCardData[]`.
+   «ничего не найдено». Основной пропс: `cabins: CabinCardData[]`.
 2. `frontend/pages/Cabins/Show.vue` — страница домика: галерея, описание,
    удобства, вместимость, цена, услуги, сценарии, SEO-поля, кнопка
    «Оставить заявку» (переход к `#booking` с выбором текущего домика).
-   Пропс: `cabin: CabinDetailData`.
-3. `frontend/pages/Errors/NotFound.vue` — страница 404. Пропс: `slug: string`.
+   Основной пропс: `cabin: CabinDetailData`.
+3. `frontend/pages/Errors/NotFound.vue` — страница 404. Основной пропс: `slug: string`.
 
 Ограничения: Hero и дизайн/CSS не менять; типы — `interface` в стиле проекта;
 ключи пропсов — `snake_case` (см. «Общие правила», п. 2).

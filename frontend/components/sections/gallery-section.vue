@@ -4,8 +4,10 @@ import type { GalleryImageData } from '../../types/gallery';
 import UiContainer from '../ui/ui-container.vue';
 import UiText from '../ui/ui-text.vue';
 import GalleryMedia from './gallery-media.vue';
+import { cmsHeading, cmsText } from '../../composables/use-cms';
+import type { PageContentBlock } from '../../types/cms';
 
-const props = defineProps<{ images: GalleryImageData[] }>();
+const props = defineProps<{ images: GalleryImageData[]; content?: PageContentBlock }>();
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const closeButton = useTemplateRef<HTMLButtonElement>('closeButton');
@@ -93,11 +95,11 @@ function endSwipe(event: TouchEvent) {
 <template>
   <section v-if="images.length" id="gallery" class="gallery" aria-labelledby="gallery-title">
     <UiContainer>
-      <UiText variant="label" class="gallery__label">07 / ГАЛЕРЕЯ</UiText>
+      <UiText variant="label" class="gallery__label">{{ cmsText(content?.eyebrow, '07 / ГАЛЕРЕЯ') }}</UiText>
       <header v-reveal class="gallery__intro">
-        <h2 id="gallery-title">Моменты, которые остаются.</h2>
+        <h2 id="gallery-title">{{ cmsHeading(content, 'Моменты, которые остаются.') }}</h2>
         <UiText class="gallery__lead" tone="secondary">
-          Свет в окнах. Тишина леса. Утро у воды. Здесь у каждого момента есть своё место.
+          {{ cmsText(content?.subtitle) || cmsText(content?.body, 'Свет в окнах. Тишина леса. Утро у воды. Здесь у каждого момента есть своё место.') }}
         </UiText>
       </header>
 

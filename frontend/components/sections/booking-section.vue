@@ -5,10 +5,13 @@ import UiButton from '../ui/ui-button.vue';
 import UiContainer from '../ui/ui-container.vue';
 import UiText from '../ui/ui-text.vue';
 import type { CabinCardData } from '../../types/cabins';
+import { cmsHeading, cmsText } from '../../composables/use-cms';
+import type { PageContentBlock } from '../../types/cms';
 
 const props = defineProps<{
   cabins: Pick<CabinCardData, 'slug' | 'name'>[];
   action: string;
+  content?: PageContentBlock;
   initialCabin: string;
   csrfToken: string;
 }>();
@@ -81,9 +84,9 @@ function submit() {
   <section id="booking" class="booking" data-tone="dark" aria-labelledby="booking-title">
     <UiContainer class="booking__layout">
       <header v-reveal>
-        <UiText variant="label" tone="secondary" class="booking__label">09 / НАЧАЛО ОТДЫХА</UiText>
-        <UiText id="booking-title" as="h2" variant="display" class="booking__title">Время, которое принадлежит вам.</UiText>
-        <UiText tone="secondary" class="booking__intro">Выберите подходящий домик и оставьте заявку. Мы поможем организовать отдых, в котором не нужно никуда торопиться.</UiText>
+        <UiText variant="label" tone="secondary" class="booking__label">{{ cmsText(content?.eyebrow, '09 / НАЧАЛО ОТДЫХА') }}</UiText>
+        <UiText id="booking-title" as="h2" variant="display" class="booking__title">{{ cmsHeading(content, 'Время, которое принадлежит вам.') }}</UiText>
+        <UiText tone="secondary" class="booking__intro">{{ cmsText(content?.body) || cmsText(content?.subtitle, 'Выберите подходящий домик и оставьте заявку. Мы поможем организовать отдых, в котором не нужно никуда торопиться.') }}</UiText>
       </header>
 
       <form ref="formElement" v-reveal class="booking__form" aria-label="Заявка на проживание" @submit.prevent="submit">
@@ -131,7 +134,7 @@ function submit() {
         </fieldset>
 
         <div class="booking__actions">
-          <UiButton type="submit" :disabled="form.processing">{{ form.processing ? 'Отправляем…' : 'Оставить заявку' }}</UiButton>
+          <UiButton type="submit" :disabled="form.processing">{{ form.processing ? 'Отправляем…' : cmsText(content?.cta_label, 'Оставить заявку') }}</UiButton>
           <UiText variant="label" tone="secondary">Заявка не подтверждает бронирование.</UiText>
         </div>
         <div role="status" aria-atomic="true">

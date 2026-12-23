@@ -6,12 +6,13 @@
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="data:," />
+  <link inertia="favicon" rel="icon" href="{{ favicon_url|default:'data:,' }}" />
+  {% if page_meta.description %}<meta inertia="description" name="description" content="{{ page_meta.description }}" />{% endif %}
 
   {% vite_hmr_client %}
   {% vite_asset 'main.ts' %}
 
-  <title>ТИШЬ</title>
+  <title>{{ page_meta.title|default:'ТИШЬ' }}</title>
 </head>
 
 <body>

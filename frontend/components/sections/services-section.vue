@@ -2,8 +2,10 @@
 import { computed, reactive, ref, useTemplateRef } from 'vue';
 import UiContainer from '../ui/ui-container.vue';
 import type { ServiceData } from '../../types/cabins';
+import { cmsHeading, cmsText } from '../../composables/use-cms';
+import type { PageContentBlock } from '../../types/cms';
 
-const props = defineProps<{ services: ServiceData[] }>();
+const props = defineProps<{ services: ServiceData[]; content?: PageContentBlock }>();
 
 const selectedSlug = ref<string>();
 const selector = useTemplateRef<HTMLElement>('selector');
@@ -62,9 +64,9 @@ function priceUnit({ price_type }: ServiceData) {
   <section id="services" class="services" data-tone="dark" aria-labelledby="services-title">
     <UiContainer>
       <div v-reveal class="services__heading">
-        <p class="services__eyebrow">05 / ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ</p>
-        <h2 id="services-title">Отдых состоит из деталей.</h2>
-        <p class="services__subtitle">Баня, горячий чан, завтраки и всё, что делает время за городом особенным.</p>
+        <p class="services__eyebrow">{{ cmsText(content?.eyebrow, '05 / ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ') }}</p>
+        <h2 id="services-title">{{ cmsHeading(content, 'Отдых состоит из деталей.') }}</h2>
+        <p class="services__subtitle">{{ cmsText(content?.subtitle) || cmsText(content?.body, 'Баня, горячий чан, завтраки и всё, что делает время за городом особенным.') }}</p>
       </div>
 
       <div v-if="activeService" class="services__layout">

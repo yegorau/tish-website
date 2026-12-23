@@ -240,7 +240,8 @@ def test_cabin_detail_unknown_slug_returns_404(client, cabin):
 def test_cabin_detail_unknown_slug_inertia_component(client, db):
     page = inertia_get(client, '/cabins/unknown-slug/').json()
     assert page['component'] == 'Errors/NotFound'
-    assert page['props'] == {'slug': 'unknown-slug'}
+    assert page['props']['slug'] == 'unknown-slug'
+    assert set(page['props']) == {'slug', 'site_settings', 'page_content', 'page_meta'}
 
 
 def test_cabin_detail_unpublished_slug_returns_404(client, cabin):
