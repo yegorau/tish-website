@@ -4,25 +4,31 @@ import { Head, Link } from '@inertiajs/vue3';
 import SiteFooter from '../../components/layout/site-footer.vue';
 import SiteHeader from '../../components/layout/site-header.vue';
 import UiContainer from '../../components/ui/ui-container.vue';
-import type { CabinDetailData } from '../../types/cabins';
+import type { CabinDetailData, ServiceData } from '../../types/cabins';
 
 const props = defineProps<{ cabin: CabinDetailData }>();
 const title = computed(() => props.cabin.meta_title || `${props.cabin.name} — ТИШЬ`);
+const bookingUrl = computed(() => `/?cabin=${encodeURIComponent(props.cabin.slug)}#booking`);
 function formatPrice(price: string | null) { return price ? `от ${new Intl.NumberFormat('ru-RU').format(Number(price))} ₽` : 'Цена по запросу'; }
-function formatServicePrice(price: string | null) { return price ? `${new Intl.NumberFormat('ru-RU').format(Number(price))} ₽` : 'по запросу'; }
+function formatServicePrice({ price, price_type }: ServiceData) {
+  if (price_type === 'free') return 'Бесплатно';
+  if (price === null) return 'По запросу';
+  const unit = price_type === 'per_hour' ? ' / час' : price_type === 'per_person' ? ' / чел.' : '';
+  return `${new Intl.NumberFormat('ru-RU').format(Number(price))} ₽${unit}`;
+}
 </script>
 
 <template>
   <Head :title="title"><meta v-if="cabin.meta_description" head-key="description" name="description" :content="cabin.meta_description" /></Head>
-  <SiteHeader :links="[{ href: '/cabins/', label: 'Каталог' }, { href: '#inquiry', label: 'Оставить заявку' }]" />
+  <SiteHeader :links="[{ href: '/cabins/', label: 'Каталог' }, { href: bookingUrl, label: 'Оставить заявку' }]" />
   <main id="content">
     <section class="show-hero"><UiContainer><Link class="back-link" href="/cabins/">← Все домики</Link><p class="show-kicker">{{ cabin.cabin_type.name }} <span>ТИШЬ / 04</span></p><h1>{{ cabin.name }}</h1><p class="show-intro">{{ cabin.description || cabin.short_description }}</p></UiContainer></section>
     <section class="show-gallery" aria-label="Галерея домика"><UiContainer><div class="gallery-grid"><div v-for="(image, index) in cabin.images.slice(0, 3)" :key="image.asset_key" class="gallery-slot" :class="{ 'gallery-slot--wide': index === 0 }"><span>{{ image.asset_key }}</span><small>{{ image.alt || `Медиа домика ${cabin.name}` }}</small></div><div v-if="!cabin.images.length" class="gallery-slot gallery-slot--wide"><span>cabin-{{ cabin.slug }}-gallery</span><small>Медиагалерея домика</small></div></div></UiContainer></section>
     <section class="show-facts"><UiContainer><div class="facts-grid"><div><span>Вместимость</span><strong>до {{ cabin.max_guests }} гостей</strong></div><div><span>Площадь</span><strong>{{ cabin.area_sqm ? `${cabin.area_sqm} м²` : 'Уточняется' }}</strong></div><div><span>Стоимость</span><strong>{{ formatPrice(cabin.price_from) }}</strong><small v-if="cabin.price_is_demo">Цена демонстрационная</small></div></div></UiContainer></section>
     <section class="show-content"><UiContainer><div class="content-columns"><div><p class="show-kicker">01 / Внутри</p><h2>Пространство<br /><em>для себя.</em></h2></div><div><p class="long-description">{{ cabin.description || cabin.short_description }}</p><ul class="amenity-list"><li v-for="amenity in cabin.amenities" :key="amenity.slug"><span>{{ amenity.icon }}</span>{{ amenity.name }}</li></ul></div></div></UiContainer></section>
-    <section v-if="cabin.services.length" class="show-services"><UiContainer><p class="show-kicker">02 / Дополнительно</p><h2>Можно добавить<br /><em>к своему дню.</em></h2><div class="service-grid"><article v-for="service in cabin.services" :key="service.slug"><h3>{{ service.name }}</h3><p>{{ service.description }}</p><strong>{{ formatServicePrice(service.price) }}</strong></article></div></UiContainer></section>
+    <section v-if="cabin.services.length" class="show-services"><UiContainer><p class="show-kicker">02 / Дополнительно</p><h2>Можно добавить<br /><em>к своему дню.</em></h2><div class="service-grid"><article v-for="service in cabin.services" :key="service.slug"><h3>{{ service.name }}</h3><p>{{ service.description }}</p><strong>{{ formatServicePrice(service) }}</strong></article></div></UiContainer></section>
     <section v-if="cabin.scenarios.length" class="show-scenarios"><UiContainer><p class="show-kicker">03 / Сценарии</p><div class="scenario-list"><div v-for="scenario in cabin.scenarios" :key="scenario.slug"><span>0{{ cabin.scenarios.indexOf(scenario) + 1 }}</span><h3>{{ scenario.name }}</h3><p>{{ scenario.short_description }}</p></div></div></UiContainer></section>
-    <section id="inquiry" class="show-cta"><UiContainer><p class="show-kicker">Ваш следующий шаг</p><h2>Оставьте заявку<br /><em>на тихий день.</em></h2><p>Мы свяжемся, уточним детали и поможем выбрать подходящий домик. Онлайн-бронирование появится на следующем этапе.</p><a href="mailto:hello@tish.example" class="cta-button">Оставить заявку <span aria-hidden="true">↗</span></a></UiContainer></section>
+    <section id="inquiry" class="show-cta"><UiContainer><p class="show-kicker">Ваш следующий шаг</p><h2>Оставьте заявку<br /><em>на тихий день.</em></h2><p>Мы свяжемся, уточним детали и поможем выбрать подходящий домик. Заявка не подтверждает бронирование.</p><a :href="bookingUrl" class="cta-button">Оставить заявку <span aria-hidden="true">↗</span></a></UiContainer></section>
   </main>
   <SiteFooter />
 </template>

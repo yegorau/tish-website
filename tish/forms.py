@@ -46,7 +46,7 @@ class BookingRequestForm(forms.ModelForm):
         slug = self.cleaned_data['cabin']
         if not slug:
             return None
-        cabin = Cabin.objects.published().filter(slug=slug).first()
+        cabin = Cabin.objects.published().filter(slug=slug, cabin_type__is_published=True).first()
         if cabin is None:
             raise forms.ValidationError('Выберите домик из списка.')
         return cabin
@@ -62,6 +62,11 @@ class BookingRequestForm(forms.ModelForm):
         data = super().clean()
         check_in = data.get('check_in')
         check_out = data.get('check_out')
+        cabin = data.get('cabin')
+        guests = data.get('guests')
+        if cabin is not None and guests is not None and guests > cabin.max_guests:
+            self.add_error('guests', f'В выбранном домике можно разместить до {cabin.max_guests} гостей.')
+
         today = timezone.localdate()
 
         if check_in and check_in < today:

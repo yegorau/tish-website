@@ -26,8 +26,12 @@ const filteredCabins = computed(() => {
   });
   return [...result].sort((a, b) => {
     if (sortBy.value === 'guests') return b.max_guests - a.max_guests;
-    if (sortBy.value === 'price') return (Number(a.price_from) || Number.POSITIVE_INFINITY) - (Number(b.price_from) || Number.POSITIVE_INFINITY);
-    return props.cabins.indexOf(a) - props.cabins.indexOf(b);
+    if (sortBy.value === 'price') {
+      if (a.price_from === null) return b.price_from === null ? 0 : 1;
+      if (b.price_from === null) return -1;
+      return Number(a.price_from) - Number(b.price_from);
+    }
+    return 0;
   });
 });
 
@@ -51,10 +55,10 @@ function formatPrice(price: string | null) {
       <UiContainer>
         <div class="catalog-list__top"><div><p class="catalog-kicker"><span aria-hidden="true">+</span> Все домики</p><h2>Выберите пространство</h2></div><p class="catalog-list__count">{{ filteredCabins.length }} из {{ cabins.length }}</p></div>
         <form class="catalog-filters" aria-label="Фильтры каталога" @submit.prevent>
-          <label>Гости<select v-model="guestFilter"><option value="all">Любое количество</option><option value="2">От 2 гостей</option><option value="4">От 4 гостей</option><option value="6">От 6 гостей</option></select></label>
-          <label>Тип размещения<select v-model="typeFilter"><option value="all">Все типы</option><option v-for="type in types" :key="type.slug" :value="type.slug">{{ type.name }}</option></select></label>
-          <label>Удобства<select v-model="amenityFilter"><option value="all">Любые удобства</option><option v-for="amenity in amenities" :key="amenity.slug" :value="amenity.slug">{{ amenity.name }}</option></select></label>
-          <label>Сортировка<select v-model="sortBy"><option value="default">По порядку</option><option value="price">Сначала дешевле</option><option value="guests">По вместимости</option></select></label>
+          <label><span id="filter-guests">Гости</span><select v-model="guestFilter" aria-labelledby="filter-guests"><option value="all">Любое количество</option><option value="2">От 2 гостей</option><option value="4">От 4 гостей</option><option value="6">От 6 гостей</option></select></label>
+          <label><span id="filter-type">Тип размещения</span><select v-model="typeFilter" aria-labelledby="filter-type"><option value="all">Все типы</option><option v-for="type in types" :key="type.slug" :value="type.slug">{{ type.name }}</option></select></label>
+          <label><span id="filter-amenities">Удобства</span><select v-model="amenityFilter" aria-labelledby="filter-amenities"><option value="all">Любые удобства</option><option v-for="amenity in amenities" :key="amenity.slug" :value="amenity.slug">{{ amenity.name }}</option></select></label>
+          <label><span id="filter-sort">Сортировка</span><select v-model="sortBy" aria-labelledby="filter-sort"><option value="default">По порядку</option><option value="price">Сначала дешевле</option><option value="guests">По вместимости</option></select></label>
         </form>
         <div v-if="filteredCabins.length" class="catalog-grid">
           <article v-for="cabin in filteredCabins" :key="cabin.slug" class="cabin-card">

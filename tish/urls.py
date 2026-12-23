@@ -21,6 +21,8 @@ from django.urls import path
 
 from tish.views import booking_request, cabin_detail, cabins_index, healthcheck, index
 
+handler404 = 'tish.views.not_found'
+
 urlpatterns = [
     path('healthcheck/', healthcheck),
     path('admin/', admin.site.urls),

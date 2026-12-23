@@ -26,6 +26,7 @@ const props = defineProps<{
   gallery_images: GalleryImageData[];
   faq_items: FAQItemData[];
   booking_action: string;
+  booking_cabin: string;
   csrf_token: string;
 }>();
 
@@ -63,7 +64,7 @@ const branchStyle = computed(() => ({ '--branch-shift': `${progress.value * -8}v
     <meta head-key="description" name="description" content="Архитектурные дома у леса и озера. Исчезнуть из шума. Остаться в тишине." />
   </Head>
 
-  <SiteHeader :links="[{ href: '#cabins', label: 'Домики' }, { href: '#territory', label: 'Территория' }]" />
+  <SiteHeader :links="[{ href: '/cabins/', label: 'Домики' }, { href: '#territory', label: 'Территория' }]" />
   <main id="content">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero__sticky" :style="sceneStyle">
@@ -103,7 +104,7 @@ const branchStyle = computed(() => ({ '--branch-shift': `${progress.value * -8}v
     <TerritorySection :points="props.territory_points" />
     <GallerySection :images="props.gallery_images" />
     <FaqSection :items="props.faq_items" />
-    <BookingSection :cabins="props.cabins ?? []" :action="props.booking_action" :csrf-token="props.csrf_token" />
+    <BookingSection :cabins="props.cabins ?? []" :action="props.booking_action" :initial-cabin="props.booking_cabin" :csrf-token="props.csrf_token" />
   </main>
   <SiteFooter />
 </template>
@@ -128,6 +129,7 @@ h1 { margin: 0; font-size: clamp(5.5rem, 21vw, 19rem); font-weight: 800; letter-
 .hero__object--stone { z-index: 3; right: 25%; bottom: 10%; width: clamp(5rem, 10vw, 9rem); aspect-ratio: 1.2; border-radius: 47% 53% 42% 58%; background: color-mix(in srgb, var(--color-forest) 24%, var(--color-paper)); }
 .hero__object--water { inset: auto 0 0; z-index: -1; height: 28%; border: 0; border-top: 1px solid color-mix(in srgb, var(--color-forest) 25%, transparent); background: repeating-linear-gradient(0deg, transparent 0 24px, color-mix(in srgb, var(--color-forest) 14%, transparent) 25px 26px); opacity: calc(.45 + var(--progress) * .35); }
 .hero__message { position: absolute; z-index: 5; left: var(--gutter); bottom: 12vh; opacity: clamp(0, calc((var(--progress) - .2) * 2.8), 1); transform: translateY(calc((1 - clamp(0, var(--progress) * 3, 1)) * 1rem)); }
+.hero__message:focus-within { opacity: 1; transform: none; }
 .hero__message p { margin: 0; font-size: clamp(1.8rem, 4vw, 4.5rem); font-weight: 500; letter-spacing: -.06em; line-height: .98; }
 .hero__message em { color: var(--color-forest); font-style: normal; }
 .hero__actions { display: flex; align-items: center; gap: var(--space-6); margin-top: var(--space-8); }
@@ -150,7 +152,10 @@ h1 { margin: 0; font-size: clamp(5.5rem, 21vw, 19rem); font-weight: 800; letter-
   .hero__scroll-note { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hero { min-height: 0; }
+  .hero__sticky { position: relative; }
   .hero__object, .hero__message { transition: none; transform: none; }
+  .hero__object--water { opacity: .45; }
   .hero__message { opacity: 1; }
 }
 </style>

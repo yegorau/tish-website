@@ -5,7 +5,7 @@ from dataclasses import asdict
 from django.db import connection
 from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.recorder import MigrationRecorder
-from django.db.models import Prefetch
+from django.db.models import Prefetch, QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect
@@ -63,26 +63,25 @@ def readiness(request):
 BOOKING_RESULT_KEY = 'booking_request_result'
 
 
-@never_cache
-def index(request: HttpRequest) -> HttpResponse:
-    """Главная страница и результат отправки формы заявки."""
-    cabins = (
-        Cabin.objects.published()
+def cabin_cards_queryset() -> QuerySet[Cabin]:
+    return (
+        Cabin.objects.published().filter(cabin_type__is_published=True)
         .select_related('cabin_type')
         .prefetch_related('images', 'amenities')
     )
+
+
+@never_cache
+def index(request: HttpRequest) -> HttpResponse:
+    """Главная страница и результат отправки формы заявки."""
+    cabins = cabin_cards_queryset()
     scenarios = StayScenario.objects.published().prefetch_related(
-        Prefetch(
-            'cabins',
-            queryset=Cabin.objects.published()
-            .select_related('cabin_type')
-            .prefetch_related('images', 'amenities'),
-        ),
+        Prefetch('cabins', queryset=cabin_cards_queryset()),
         Prefetch('services', queryset=Service.objects.published()),
     )
     services = Service.objects.published()
     territory_points = TerritoryPoint.objects.published().select_related(
-        'cabin', 'service'
+        'cabin__cabin_type', 'service'
     )
     gallery_images = (
         [] if SiteSettings.objects.filter(key=SiteSettings.KEY, enable_gallery=False).exists()
@@ -92,13 +91,16 @@ def index(request: HttpRequest) -> HttpResponse:
         [] if SiteSettings.objects.filter(key=SiteSettings.KEY, enable_faq=False).exists()
         else [asdict(serialize_faq_item(item)) for item in FAQItem.objects.published()]
     )
+    cabin_cards = [asdict(serialize_cabin_card(cabin)) for cabin in cabins]
+    requested_cabin = request.GET.get('cabin', '')
+    booking_cabin = requested_cabin if any(card['slug'] == requested_cabin for card in cabin_cards) else ''
     booking_result = request.session.pop(BOOKING_RESULT_KEY, {})
     return render(
         request,
         'Index',
         props={
             'name': 'Tish',
-            'cabins': [asdict(serialize_cabin_card(cabin)) for cabin in cabins],
+            'cabins': cabin_cards,
             'scenarios': [asdict(serialize_scenario_list(s)) for s in scenarios],
             'services': [asdict(serialize_service(s)) for s in services],
             'territory_points': [
@@ -107,6 +109,7 @@ def index(request: HttpRequest) -> HttpResponse:
             'gallery_images': gallery_images,
             'faq_items': faq_items,
             'booking_action': reverse('booking_request'),
+            'booking_cabin': booking_cabin,
             'booking_received': booking_result.get('received', False),
             'csrf_token': get_token(request),
             'errors': booking_result.get('errors', {}),
@@ -134,11 +137,7 @@ def booking_request(request: HttpRequest) -> HttpResponse:
 
 def cabins_index(request):
     """Каталог домиков: карточки всех опубликованных домов."""
-    cabins = (
-        Cabin.objects.published()
-        .select_related('cabin_type')
-        .prefetch_related('images', 'amenities')
-    )
+    cabins = cabin_cards_queryset()
     return render(
         request,
         'Cabins/Index',
@@ -148,19 +147,17 @@ def cabins_index(request):
 
 def cabin_detail(request, slug: str):
     """Страница домика. Неизвестный или неопубликованный slug → 404."""
-    cabin = (
-        Cabin.objects.published()
-        .select_related('cabin_type')
-        .prefetch_related('images', 'amenities', 'services', 'scenarios')
-        .filter(slug=slug)
-        .first()
-    )
+    cabin = cabin_cards_queryset().filter(slug=slug).first()
     if cabin is None:
-        response = render(request, 'Errors/NotFound', props={'slug': slug})
-        response.status_code = 404
-        return response
+        return not_found(request, slug=slug)
     return render(
         request,
         'Cabins/Show',
         props={'cabin': asdict(serialize_cabin_detail(cabin))},
     )
+
+
+def not_found(request: HttpRequest, exception: Exception | None = None, *, slug: str = '') -> HttpResponse:
+    response = render(request, 'Errors/NotFound', props={'slug': slug})
+    response.status_code = 404
+    return response

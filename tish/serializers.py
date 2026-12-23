@@ -261,7 +261,7 @@ def serialize_territory_point(point: TerritoryPoint) -> TerritoryPointData:
                 name=cabin.name,
                 url=reverse('cabin_detail', kwargs={'slug': cabin.slug}),
             )
-            if cabin is not None and cabin.is_published
+            if cabin is not None and cabin.is_published and cabin.cabin_type.is_published
             else None
         ),
         service=(

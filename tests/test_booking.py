@@ -57,6 +57,26 @@ def test_empty_faq_and_booking_metadata(client: Client) -> None:
     assert props['errors'] == {}
 
 
+def test_booking_prefills_only_published_cabin(client: Client, cabin: Cabin) -> None:
+    hidden = Cabin.objects.create(
+        name='Черновик', slug='hidden-cabin', cabin_type=cabin.cabin_type, max_guests=2, is_published=False,
+    )
+    for slug, expected in [(cabin.slug, cabin.slug), (hidden.slug, ''), ('unknown-cabin', ''), ('', '')]:
+        response = client.get(reverse('index'), {'cabin': slug}, **INERTIA)
+        assert response.json()['props']['booking_cabin'] == expected
+
+
+def test_booking_rejects_guests_above_cabin_capacity(
+    client: Client, booking_payload: dict[str, str], cabin: Cabin,
+) -> None:
+    result = post_booking(client, {**booking_payload, 'cabin': cabin.slug, 'guests': str(cabin.max_guests + 1)})
+    assert set(result['errors']) == {'guests'}
+    assert not BookingRequest.objects.exists()
+    assert post_booking(client, {**booking_payload, 'cabin': cabin.slug, 'guests': str(cabin.max_guests)})[
+        'booking_received'
+    ] is True
+
+
 def test_valid_booking_with_dates_and_cabin(
     client: Client, booking_payload: dict[str, str], cabin: Cabin
 ) -> None:

@@ -95,6 +95,14 @@ def test_admin_requires_login(client, seeded):
     assert response.status_code == 302
 
 
+@pytest.mark.django_db
+def test_staff_without_permissions_cannot_read_booking_requests(client: Client, django_user_model) -> None:
+    staff = django_user_model.objects.create_user(username='staff-no-permissions', is_staff=True)
+    client.force_login(staff)
+    assert client.get(reverse('admin:index')).status_code == 200
+    assert client.get(reverse('admin:tish_bookingrequest_changelist')).status_code == 403
+
+
 def test_admin_search_and_filters(admin_client, seeded):
     response = admin_client.get(
         reverse('admin:tish_cabin_changelist'), {'q': 'барнхаус'}

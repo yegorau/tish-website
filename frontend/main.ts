@@ -1,6 +1,6 @@
 import "./style.css";
 import { createApp, h, type DefineComponent } from "vue";
-import { createInertiaApp } from "@inertiajs/vue3";
+import { createInertiaApp, router } from "@inertiajs/vue3";
 
 import PrimeVue from 'primevue/config';
 import Aura from '@primeuix/themes/aura';
@@ -14,7 +14,7 @@ createInertiaApp({
     return loadPage();
   },
   setup({ el, App, props, plugin }) {
-    document.documentElement.lang = "ru";
+
     // Let Inertia replace the fallback title from the Django template.
     document.head.querySelector("title")?.setAttribute("inertia", "");
     createApp({ render: () => h(App, props) })
@@ -25,5 +25,20 @@ createInertiaApp({
         },
       })
       .mount(el);
+
+    const fragment = window.location.hash.slice(1);
+    if (fragment && performance.getEntriesByType('navigation').some(
+      (entry) => (entry as PerformanceNavigationTiming).type === 'reload',
+    )) {
+      // Inertia restores saved scroll on reload instead of resolving the fragment.
+      const stop = router.on('navigate', () => {
+        stop();
+        requestAnimationFrame(() => {
+          const target = document.getElementById(fragment);
+          const rect = target?.getBoundingClientRect();
+          if (rect && (rect.bottom <= 0 || rect.top >= window.innerHeight)) target?.scrollIntoView();
+        });
+      });
+    }
   },
 });

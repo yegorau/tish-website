@@ -9,13 +9,14 @@ import type { CabinCardData } from '../../types/cabins';
 const props = defineProps<{
   cabins: Pick<CabinCardData, 'slug' | 'name'>[];
   action: string;
+  initialCabin: string;
   csrfToken: string;
 }>();
 
 const form = useForm({
   name: '',
   phone: '',
-  cabin: '',
+  cabin: props.initialCabin,
   guests: '' as string | number,
   check_in: '',
   check_out: '',
@@ -61,6 +62,7 @@ function submit() {
       answered = page.props.booking_received === true;
       if (!answered) return;
       form.reset();
+      form.cabin = '';
       received.value = true;
     },
     onError: async () => {

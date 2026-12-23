@@ -204,8 +204,7 @@ function onKeydown(event: KeyboardEvent) {
 
     <div v-else class="cabin-choice__empty">
       <span class="empty-index">04</span>
-      <div><h3>Выберите домик для своего медленного дня.</h3><p>На главной странице каталог подключится после передачи списка домиков из Django.</p></div>
-      <Link class="cabin-choice__button" href="/cabins/">Открыть каталог <span aria-hidden="true">↗</span></Link>
+      <div><h3>Домики пока не опубликованы.</h3><p>Загляните позже или оставьте заявку без выбора домика.</p></div>
     </div>
   </section>
 </template>

@@ -10,7 +10,7 @@ defineProps<{ slug: string }>();
 <template>
   <Head title="Страница не найдена — ТИШЬ" />
   <SiteHeader :links="[{ href: '/', label: 'Главная' }, { href: '/cabins/', label: 'Каталог' }]" />
-  <main id="content" class="not-found"><UiContainer><p class="not-found__code">404 / ТИШЬ</p><h1>Кажется, этот<br /><em>домик исчез.</em></h1><p>Страница для «{{ slug }}» не найдена или больше не опубликована.</p><div><Link class="not-found__button" href="/cabins/">Вернуться в каталог <span aria-hidden="true">↗</span></Link><Link class="not-found__link" href="/">На главную</Link></div></UiContainer></main>
+  <main id="content" class="not-found"><UiContainer><p class="not-found__code">404 / ТИШЬ</p><h1 v-if="slug">Кажется, этот<br /><em>домик исчез.</em></h1><h1 v-else>Страница<br /><em>не найдена.</em></h1><p v-if="slug">Страница для «{{ slug }}» не найдена или больше не опубликована.</p><div><Link class="not-found__button" href="/cabins/">Вернуться в каталог <span aria-hidden="true">↗</span></Link><Link class="not-found__link" href="/">На главную</Link></div></UiContainer></main>
   <SiteFooter />
 </template>
 
