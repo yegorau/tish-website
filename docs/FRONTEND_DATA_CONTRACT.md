@@ -247,8 +247,8 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 | `x_percent` | number | `TerritoryPoint.x_percent` | 0–100, горизонтальная позиция на схеме |
 | `y_percent` | number | `TerritoryPoint.y_percent` | 0–100, вертикальная позиция на схеме |
 | `asset_key` | string | `TerritoryPoint.asset_key` | ключ ассета или заглушки; может быть `""` |
-| `image_path` | string | обложка опубликованного домика, фото опубликованной услуги для бани или ассет костровой зоны по `asset_key` | `""` — заглушка |
-| `image_alt` | string | alt обложки, фото услуги или известного ассета | `""`, если описания нет |
+| `image_path` | string | обложка опубликованного домика, фото опубликованной услуги для бани или фото точки по `asset_key` (костровая зона, парковка, причал) | `""` — заглушка |
+| `image_alt` | string | alt обложки, фото услуги или известного ассета точки | `""`, если описания нет |
 | `cabin` | TerritoryCabinData \| null | `TerritoryPoint.cabin` | `null`, если связи нет или домик не опубликован |
 | `service` | TerritoryServiceData \| null | `TerritoryPoint.service` | `null`, если связи нет или услуга не опубликована |
 

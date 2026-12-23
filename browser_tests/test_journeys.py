@@ -295,20 +295,14 @@ def test_site_media(page: Page, site: str, width: int) -> None:
             expect(options.nth(index)).to_have_attribute('aria-pressed', 'true')
             panel = f'#{section}-detail article:not([aria-hidden="true"])'
             expect(page.locator(panel).get_by_role('heading', name=item['name'], exact=True)).to_be_visible()
-            if item['slug'] == 'rental':
-                expect(page.locator(f'{panel} .service-detail__placeholder')).to_be_visible()
-            else:
-                check_photo(f'{panel} img', item['image_path'])
+            check_photo(f'{panel} img', item['image_path'])
 
     expect(page.locator('#territory svg[data-asset-key="territory-map-background"]')).to_be_visible()
     expect(page.get_by_role('button', name=re.compile('^На схеме:'))).to_have_count(10)
     for point in props['territory_points']:
         page.get_by_role('button', name=f"На схеме: {point['name']}", exact=True).tap()
         expect(page.locator('#territory-point-title')).to_have_text(point['name'])
-        if point['slug'] in {'parking', 'pier'}:
-            expect(page.locator('#territory-detail .media-placeholder')).to_be_visible()
-        else:
-            check_photo('#territory-detail img', point['image_path'])
+        check_photo('#territory-detail img', point['image_path'])
 
     expect(page.locator('#gallery img')).to_have_count(5)
     for image in props['gallery_images']:

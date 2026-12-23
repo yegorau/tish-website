@@ -252,7 +252,10 @@ def test_index_receives_seeded_territory_points(db, client):
     assert sauna['image_alt']
     assert by_slug['campfire']['image_path'] == '/static/images/atmosphere/atmosphere-campfire.png'
     assert by_slug['campfire']['image_alt']
-    assert by_slug['parking']['image_path'] == by_slug['pier']['image_path'] == ''
+    assert by_slug['parking']['image_path'] == '/static/images/territory/territory-parking.webp'
+    assert by_slug['parking']['image_alt']
+    assert by_slug['pier']['image_path'] == '/static/images/territory/territory-pier.webp'
+    assert by_slug['pier']['image_alt']
     for slug in ['campfire', 'parking', 'pier']:
         assert by_slug[slug]['point_type'] == slug
         assert by_slug[slug]['cabin'] is None

@@ -56,7 +56,7 @@
 | `gallery-interior-01` | Главная / галерея «Интерьеры» | 3:2 | 1800×1200 | Интерьер, деталь | Интерьер домика | placeholder | `media/assets/gallery/interior-01.webp` |
 | `gallery-territory-01` | Главная / галерея «Территория» | 3:2 | 1800×1200 | Дорожка между домиками | Аллея на территории | placeholder | `media/assets/gallery/territory-01.webp` |
 | `service-breakfast` | Услуга `breakfast` | 4:3 | 1600×1200 | Завтрак у домика | Завтрак у домика | integrated | `tish/static/images/services/service-breakfast.png` |
-| `service-rental` | Услуги, аренда инвентаря | 4:3 | 1600×1200 | Велосипеды/сапы/лыжи | Прокатный инвентарь | placeholder | `media/assets/services/rental.webp` |
+| `service-rental` | Услуга `rental` | 4:3 | 1448×1086 | Велосипеды/сапы/лыжи | Прокатный инвентарь | integrated | `tish/static/images/services/service-rental.png` |
 | `service-chan` | Услуга `chan` | 4:3 | 1600×1200 | Уличная купель-чан | Уличная купель-чан | integrated | `tish/static/images/services/service-chan.png` |
 | `service-campfire-set` | Услуга `campfire-set`, общий кадр костровой зоны | 4:3 | 1600×1200 | Костровая зона | Горящий костёр в зоне отдыха среди сосен | integrated | `tish/static/images/atmosphere/atmosphere-campfire.png` |
 | `service-late-checkout` | Услуга `late-checkout`, кадр `gallery-interior` | 4:3 | 1600×1200 | Деревянный интерьер с панорамным окном | Деревянный интерьер домика с панорамным окном | integrated | `tish/static/images/gallery/gallery-interior-panorama.png` |
@@ -87,9 +87,10 @@
 | `territory-point-cabin` | Карточки шести точек / обложки связанных домиков | 16:9 | 1600×900 | Экстерьер соответствующего домика | Alt обложки `CabinImage` | integrated | `tish/static/images/cabins/` |
 | `territory-point-sauna` | Карточка бани / фото услуги `banya` | 16:9 | 1600×900 | Дровяная баня | Дровяная баня на территории глэмпинга | integrated | `tish/static/images/services/service-banya.png` |
 | `territory-point-campfire` | Карточка костровой зоны / `asset_key=atmosphere-campfire` | 16:9 | 1600×900 | Общий кадр костровой зоны | Горящий костёр в зоне отдыха среди сосен | integrated | `tish/static/images/atmosphere/atmosphere-campfire.png` |
-| `territory-point-pier` | Карточка точки / причал | 16:9 | 1600×900 | Деревянный причал и берег озера | Деревянный причал на озере | placeholder | `media/assets/territory/point-pier.webp` |
+| `territory-point-parking` | Карточка точки / `asset_key=territory-parking` | 16:9 | 1672×941 | Гостевая парковка у входа | Гостевая парковка у входа на территорию | integrated | `tish/static/images/territory/territory-parking.webp` |
+| `territory-point-pier` | Карточка точки / `asset_key=territory-pier` | 16:9 | 1672×941 | Деревянный причал и берег озера | Деревянный причал на озере | integrated | `tish/static/images/territory/territory-pier.webp` |
 
-Подложка заменяет SVG с `viewBox="0 0 960 540"` внутри того же слоя 16:9. Кадр должен заполнять эти границы безобрезки и включать только фон схемы. Интерактивные кнопки накладываются поверх него по координатам из Django. Фото подключаются отдельно в панели. Исходная техническая SVG-карта остаётся на месте. Парковка и причал остаются заглушками: в поставке нет соответствующих кадров.
+Подложка заменяет SVG с `viewBox="0 0 960 540"` внутри того же слоя 16:9. Кадр должен заполнять эти границы безобрезки и включать только фон схемы. Интерактивные кнопки накладываются поверх него по координатам из Django. Фото подключаются отдельно в панели. Исходная техническая SVG-карта остаётся на месте. Все десять точек территории подключены к фотографиям.
 
 ## Галерея и атмосфера (этап 7)
 
@@ -115,7 +116,12 @@
 | `services/service-banya.png` | 1448×1086 | `banya`, точка `sauna` | integrated |
 | `services/service-chan.png` | 1448×1086 | `chan` | integrated |
 | `services/service-breakfast.png` | 1448×1086 | `breakfast` | integrated |
+| `services/service-rental.png` | 1448×1086 | `rental` | integrated |
 | `gallery/gallery-interior-panorama.png` | 1086×1448 | `gallery-interior`, `late-checkout` | integrated |
 | `gallery/gallery-evening-aframe.png` | 1672×941 | `gallery-evening` | integrated |
+| `territory/territory-parking.webp` | 1672×941 | точка `parking` | integrated |
+| `territory/territory-pier.webp` | 1672×941 | точка `pier` | integrated |
 
-Обложки `lake-house` и `family-lodge` в сценариях и все шесть обложек на карте используют пути из существующих `CabinImage`. Лес (`quiet-day`, `gallery-forest`) и озеро (`gallery-lake`) используют существующие WebP Hero. Чтобы Django раздавал их по тем же путям при локальном запуске, сначала выполните `npm run build`: файлы из `frontend/public/` попадают в `staticfiles/dist/`. Физических дубликатов для этих секций нет. Услуга `rental` оставлена без фотографии.
+Два файла территории из поставки `site-media/` (этап 10.6) внутри содержат PNG 1672×941 независимо от расширения `.webp`; скопированы побайтно с прежними именами. Исходники сохранены.
+
+Обложки `lake-house` и `family-lodge` в сценариях и все шесть обложек на карте используют пути из существующих `CabinImage`. Лес (`quiet-day`, `gallery-forest`) и озеро (`gallery-lake`) используют существующие WebP Hero. Чтобы Django раздавал их по тем же путям при локальном запуске, сначала выполните `npm run build`: файлы из `frontend/public/` попадают в `staticfiles/dist/`. Все шесть услуг подключены к фотографиям, включая `rental` (`service-rental.png`, исходник `site-media/service-rental.webp` — внутри PNG, скопирован побайтно с исправленным расширением). Все десять точек территории подключены к фотографиям; незаполненных медиаслотов территории нет.

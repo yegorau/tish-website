@@ -485,3 +485,38 @@ uv run ./manage.py seed_demo   # демоданные (идемпотентно)
 - Фото подключены в «О пространстве», четырёх сценариях, пяти услугах, пяти кадрах галереи и восьми панелях карты. Остались заглушки `rental`, парковки и причала. Технический SVG, десять точек и их координаты сохранены. Модели и миграции не изменились.
 - Для существующей демобазы применён `uv run ./manage.py seed_demo --site-media-only`: обновлены только 4 `StayScenario`, 5 `Service`, 5 `GalleryImage` и `asset_key` костровой зоны. Команда не создаёт записей, сохраняет вручную назначенные фото и не меняет фактический контент. Повторный запуск не изменил ни одной записи. Полный seed проделан только в тестовой базе для проверки новых установок.
 - Прошли `npx vue-tsc --noEmit`, `npm run build`, Django check, 157 бэкенд-тестов и 27 браузерных тестов. HTTP 200 с исходными байтами подтверждён для всех семи файлов. На 390, 768 и 1440 px проверены Inertia props, загрузка изображений, все переключатели, lightbox с клавиатурой и свайпом, а также регрессии Hero, каталога, колеса и формы. Ошибок JavaScript и горизонтального переполнения не обнаружено. При имитации HTTP 404 на всех трёх ширинах девять проверенных медиаконтейнеров сохранили размеры. Скриншоты для визуальной проверки: `staticfiles/qa-stage-10-5/`.
+
+## Фотография услуги «Аренда инвентаря» (2026-12-23)
+
+- Готовый файл `site-media/service-rental.webp` (внутри PNG 1448×1086, 4:3) скопирован побайтно в `tish/static/images/services/service-rental.png` — по конвенции этапа 10.5 расширение исправлено на фактическое. Оригинал сохранён. Django Staticfiles раздаёт файл по `/static/images/services/service-rental.png` (HTTP 200, `image/png`).
+- В локальной базе обновлены только поля `image_key` (`service-rental`, без изменений) и `image_path` (`/static/images/services/service-rental.png`) записи `Service.slug='rental'`. Название, описание, цена, `price_type`, порядок и публикация не менялись. Vue-компонент `services-section.vue` уже использует `image_path` — интерфейс не трогался.
+- `tish/demo_data.py`: добавлены `SERVICE_PHOTOS['rental']`, legacy-заглушка `media/assets/services/rental.webp` в `LEGACY_SERVICE_PLACEHOLDERS` и alt «Прокатный инвентарь» в `PHOTO_ALTS`. `seed_demo --site-media-only` идемпотентен и приводит демобазу к тем же значениям.
+- `browser_tests/test_journeys.py::test_site_media` обновлён: услуга `rental` теперь проверяется как фотография (src, видимость, object-fit, натуральный размер, alt), а не как заглушка.
+- `ASSET_MANIFEST.md`: слот `service-rental` → `integrated`; добавлена строка в таблицу фотографий секций (этап 10.5).
+
+| Проверка | Команда | Результат |
+|---|---|---|
+| Django check | `uv run ./manage.py check` | OK, 0 issues |
+| Тесты backend | `make test-backend` | 157 passed |
+| HTTP изображения | runserver :8123, curl | `/static/images/services/service-rental.png` — 200, `image/png` |
+| Inertia-пропсы `/` | curl first-load JSON | у `rental`: `image_key=service-rental`, `image_path=/static/images/services/service-rental.png`, `image_alt=Прокатный инвентарь`; остальные пять услуг без изменений |
+| Браузер | Playwright/Chromium, `browser_tests/test_journeys.py -k "test_site_media or test_public_controls"` | 8 passed: переключение всех 6 услуг, фото rental вместо заглушки, object-fit, alt, клавиатура/тап, нет горизонтального переполнения и JS-ошибок на 390/768/1440 |
+
+## Фотографии парковки и причала территории (2026-12-23)
+
+- Готовые файлы `site-media/territory-parking.webp` и `site-media/territory-pier.webp` (внутри PNG 1672×941, ≈16:9) скопированы побайтно в `tish/static/images/territory/` с прежними именами — по конвенции этапа 10.5. Исходники сохранены. Django Staticfiles раздаёт их по `/static/images/territory/` (HTTP 200, байты совпадают с исходниками).
+- Привязка через существующий механизм `TerritoryPoint.asset_key` (как у костровой зоны), без изменения модели и миграций: парковка → `territory-parking`, причал → `territory-pier`. Координаты, названия, описания, связи, порядок и публикация всех десяти точек не менялись.
+- `tish/demo_data.py`: добавлен словарь `TERRITORY_PHOTOS` (`asset_key` → публичный путь; включает костровую зону) и два alt в `PHOTO_ALTS`; ключи добавлены в демозаписи `TERRITORY_POINTS`. `tish/serializers.py`: специальная ветка костровой зоны обобщена в разрешение `asset_key` через `TERRITORY_PHOTOS` — контракт `TerritoryPointData` не изменился. `seed_demo` идемпотентно заполняет пустые `asset_key` (фильтр `asset_key=''` — ручные назначения не перезаписываются).
+- В локальной базе обновлены только поля `asset_key` двух записей (`parking`, `pier`); слепой `seed_demo` на рабочей базе не запускался. Vue-компонент `territory-section.vue` не менялся — медиапанель 16:9 уже использует `image_path`/`image_alt` с заглушкой-фолбэком.
+- `ASSET_MANIFEST.md`: слоты `territory-point-parking` и `territory-point-pier` → `integrated` с фактическими путями; незаполненных медиаслотов территории нет. `docs/FRONTEND_DATA_CONTRACT.md`: уточнён источник `image_path`/`image_alt`. Тесты `tests/test_territory.py` и `browser_tests/test_journeys.py` обновлены: парковка и причал проверяются как фотографии.
+
+| Проверка | Команда | Результат |
+|---|---|---|
+| Django check | `uv run ./manage.py check` | OK, 0 issues |
+| Тесты backend | `make test-backend` | 157 passed |
+| HTTP изображений | runserver :8765, curl | оба файла — 200, байты совпадают с `site-media/` (MD5); остальные фото (костровая зона, баня, обложки) — 200 |
+| Inertia-пропсы `/` | test-client + first-load JSON | 10 точек; у `parking`/`pier` заполнены `image_path` и `image_alt`, прочие точки без изменений |
+| Браузер | Playwright/Chromium, 390×844 и 1440×900 | выбор парковки и причала маркером и из списка: фото видны (naturalWidth 1672), заглушки исчезли, названия/описания прежние; переключение всех 10 точек; фото бани/костровой зоны/домиков загружаются; нет JS-ошибок, нет HTTP-ошибок, нет горизонтального переполнения |
+| Браузерные регрессии | `ENVIRONMENT=production uv run pytest browser_tests -q` | 21 passed; 6 падений (`test_smooth_hero_fragments`, `test_reveal_once_and_dynamic_catalog_cards`) предсуществующие — воспроизводятся на чистом HEAD до изменений (окружение/Chromium 1148) |
+
+Визуальное утверждение кадров парковки и причала — за владельцем. К следующим задачам не переходить.

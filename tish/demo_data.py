@@ -16,6 +16,7 @@ SERVICE_PHOTOS = {
     'banya': ('service-banya', '/static/images/services/service-banya.png'),
     'chan': ('service-chan', '/static/images/services/service-chan.png'),
     'breakfast': ('service-breakfast', '/static/images/services/service-breakfast.png'),
+    'rental': ('service-rental', '/static/images/services/service-rental.png'),
     'campfire-set': ('service-campfire-set', CAMPFIRE_PHOTO),
     'late-checkout': ('service-late-checkout', INTERIOR_PHOTO),
 }
@@ -23,6 +24,7 @@ SERVICE_PHOTOS = {
 LEGACY_SERVICE_PLACEHOLDERS = {
     'banya': ('spa-cover', 'media/assets/services/spa-cover.webp'),
     'breakfast': ('service-breakfast', 'media/assets/services/breakfast.webp'),
+    'rental': ('service-rental', 'media/assets/services/rental.webp'),
 }
 
 SCENARIO_COVER_CABINS = {
@@ -33,6 +35,14 @@ SCENARIO_COVER_CABINS = {
 SCENARIO_PHOTOS = {
     'company': ('scenario-company', CAMPFIRE_PHOTO),
     'quiet-day': ('scenario-quiet-day', FOREST_PHOTO),
+}
+
+# Фотографии точек территории: asset_key точки → публичный путь.
+# Используются сериализатором TerritoryPointData (домики и баня берут фото из связей).
+TERRITORY_PHOTOS = {
+    CAMPFIRE_KEY: CAMPFIRE_PHOTO,
+    'territory-parking': '/static/images/territory/territory-parking.webp',
+    'territory-pier': '/static/images/territory/territory-pier.webp',
 }
 
 GALLERY_IMAGES = [
@@ -372,6 +382,7 @@ TERRITORY_POINTS = [
         'short_description': 'Общая костровая чаша между домами.',
         'x_percent': '44.00',
         'y_percent': '76.00',
+        'asset_key': CAMPFIRE_KEY,
     },
     {
         'slug': 'parking',
@@ -380,6 +391,7 @@ TERRITORY_POINTS = [
         'short_description': 'Гостевая парковка у входа на территорию.',
         'x_percent': '6.00',
         'y_percent': '84.00',
+        'asset_key': 'territory-parking',
     },
     {
         'slug': 'pier',
@@ -388,6 +400,7 @@ TERRITORY_POINTS = [
         'short_description': 'Деревянный причал на озере, сапы по записи.',
         'x_percent': '82.00',
         'y_percent': '86.00',
+        'asset_key': 'territory-pier',
     },
 ]
 
@@ -467,7 +480,10 @@ PHOTO_ALTS = {
     **{item['file_path']: item['alt'] for item in CABIN_IMAGES if item['is_cover']},
     **{item['image_path']: item['alt_text'] for item in GALLERY_IMAGES},
     CAMPFIRE_PHOTO: 'Горящий костёр в зоне отдыха среди сосен',
+    TERRITORY_PHOTOS['territory-parking']: 'Гостевая парковка у входа на территорию',
+    TERRITORY_PHOTOS['territory-pier']: 'Деревянный причал на озере',
     SERVICE_PHOTOS['banya'][1]: 'Дровяная баня на территории глэмпинга',
     SERVICE_PHOTOS['chan'][1]: 'Уличная купель-чан',
     SERVICE_PHOTOS['breakfast'][1]: 'Завтрак у домика',
+    SERVICE_PHOTOS['rental'][1]: 'Прокатный инвентарь',
 }

@@ -82,9 +82,11 @@ class Command(BaseCommand):
                 slug=slug, image_path='', image_key__in=['', key],
             ).update(image_key=key, image_path=path)
 
-        TerritoryPoint.objects.published().filter(
-            slug='campfire', point_type='campfire', asset_key='',
-        ).update(asset_key=demo_data.CAMPFIRE_KEY)
+        for item in demo_data.TERRITORY_POINTS:
+            if item.get('asset_key'):
+                TerritoryPoint.objects.published().filter(
+                    slug=item['slug'], point_type=item['point_type'], asset_key='',
+                ).update(asset_key=item['asset_key'])
 
     def _fill_gallery_media(self) -> None:
         for item in demo_data.GALLERY_IMAGES:

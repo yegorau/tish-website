@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from django.urls import reverse
 
-from tish.demo_data import CAMPFIRE_KEY, CAMPFIRE_PHOTO, PHOTO_ALTS
+from tish.demo_data import PHOTO_ALTS, TERRITORY_PHOTOS
 from tish.models import (
     Amenity,
     Cabin,
@@ -281,8 +281,8 @@ def serialize_territory_point(
         if point.point_type == 'sauna':
             image_path = service.image_path
             image_alt = PHOTO_ALTS.get(image_path, point.name if image_path else '')
-    if point.point_type == 'campfire' and point.asset_key == CAMPFIRE_KEY:
-        image_path = CAMPFIRE_PHOTO
+    if point.asset_key in TERRITORY_PHOTOS:
+        image_path = TERRITORY_PHOTOS[point.asset_key]
         image_alt = PHOTO_ALTS[image_path]
 
     return TerritoryPointData(
