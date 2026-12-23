@@ -47,14 +47,14 @@ function formatPrice({ price, price_type }: TerritoryServiceData) {
 <template>
   <section id="territory" class="territory" aria-labelledby="territory-title">
     <UiContainer>
-      <header class="territory__heading">
+      <header v-reveal class="territory__heading">
         <p class="territory__eyebrow">06 / ТЕРРИТОРИЯ</p>
         <h2 id="territory-title">Место, где можно замедлиться.</h2>
         <p class="territory__subtitle">Шесть архитектурных домов среди леса. Тропинки к воде, баня и пространства для отдыха — всё на одной территории.</p>
       </header>
 
       <div v-if="points.length" class="territory__layout">
-        <figure class="territory__map" aria-labelledby="territory-map-caption">
+        <figure v-reveal.fade class="territory__map" aria-labelledby="territory-map-caption">
           <div class="territory__plan">
             <!-- The background and the marker plane share the same 16:9 bounds. -->
             <svg class="territory__background" data-asset-key="territory-map-background" viewBox="0 0 960 540" aria-hidden="true">
@@ -119,7 +119,7 @@ function formatPrice({ price, price_type }: TerritoryServiceData) {
           </ul>
         </div>
 
-        <div id="territory-detail" class="territory__detail">
+        <div id="territory-detail" v-reveal="80" class="territory__detail">
           <p class="sr-only" role="status">{{ selectedPoint ? `Выбрано: ${selectedPoint.name}` : '' }}</p>
           <Transition name="territory-detail" @leave="(_, done) => done()">
             <article v-if="selectedPoint" :key="selectedPoint.id" class="territory__article" aria-labelledby="territory-point-title">

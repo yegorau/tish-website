@@ -1,8 +1,8 @@
 # ASSET_MANIFEST.md — манифест медиа-слотов «ТИШЬ»
 
-Ведётся с этапа 0 согласно `SPEC.md` §10. Все изображения — **подписанные заглушки** до отдельной поставки. Генерация художественных изображений кодовым агентом запрещена: художественная графика создаётся отдельно (ChatGPT) после согласования композиции, кодовый агент только интегрирует готовые файлы.
+Ведётся с этапа 0 согласно `SPEC.md` §10. Неподключённые слоты используют **подписанные заглушки** до отдельной поставки. Генерация художественных изображений кодовым агентом запрещена: художественная графика создаётся отдельно (ChatGPT) после согласования композиции, кодовый агент только интегрирует готовые файлы.
 
-Поля: `id` — стабильный ключ; `usage` — секция/компонент; `aspect_ratio` — соотношение сторон; `recommended_resolution` — ориентир размера; `description` — что будет создано отдельно; `alt` — текст доступности; `status` — `placeholder` / `ready` / `integrated`; `file_path` — путь для последующей замены.
+Поля: `id` — стабильный ключ; `usage` — секция/компонент; `aspect_ratio` — соотношение сторон; `recommended_resolution` — ориентир размера; `description` — что будет создано отдельно; `alt` — текст доступности; `status` — `placeholder` / `ready` / `integrated` / `unused`; `file_path` — путь для последующей замены.
 
 Статусы на момент этапа 0: все слоты `placeholder`, файлов ещё нет — пути `file_path` зарезервированы (корень поставки медиа уточняется на этапе 2 при настройке media storage).
 
@@ -10,18 +10,33 @@
 
 | id | usage | aspect_ratio | recommended_resolution | description | alt | status | file_path |
 |---|---|---|---|---|---|---|---|
-| `hero-background` | Главная / Hero, фоновая сцена | 16:9 | 2560×1440 | Спокойный вечерний лесной пейзаж с озером, дымкой, премиальная сдержанная цветокоррекция под токены `--color-forest`/`--color-dark` | Лес и озеро в вечернем свете у глэмпинга | placeholder | `media/assets/hero/background.webp` |
-| `hero-cabin-object` | Главная / Hero, предметный слой (домик) | 3:4 | 1200×1600 | Архитектурный домик (А-фрейм) изолированно, вечерний свет из окон, прозрачный/тёмный фон для послойной композиции | Домик А-фрейм с тёплым светом в окнах | placeholder | `media/assets/hero/cabin-object.webp` |
-| `hero-pine-branch` | Главная / Hero, декоративный слой | 1:1 | 1000×1000 | Ветка сосны/ели, силуэт, для глубины слоёв hero-сцены | Ветка хвойного дерева | placeholder | `media/assets/hero/pine-branch.webp` |
+| `hero-background` | Главная / Hero, бывшая фоновая сцена | ≈16:9 | 2560×1440 | Туманное озеро среди соснового леса | Декоративный фон | unused | `frontend/public/images/hero/hero-misty-lake.png` |
+| `hero-cabin-object` | Главная / Hero, бывший предметный слой (домик) | 3:4 | 1200×1600 | Скандинавский А-фрейм с альфа-каналом | Домик А-фрейм с тёплым светом в окнах | unused | `frontend/public/images/hero/hero-aframe-cabin.png` |
+| `hero-pine-branch` | Главная / Hero, бывший декоративный слой | 3:2 | 1000×1000 | Ветка сосны с шишками и альфа-каналом | Декоративный слой | unused | `frontend/public/images/hero/hero-pine-branch.png` |
 | `cabin-a-frame-cover` | Каталог и карточка домика `a-frame`, обложка | 4:3 | 1600×1200 | Экстерьер А-фрейма среди леса, дневной свет | Домик А-фрейм среди деревьев | placeholder | `media/assets/cabins/a-frame/cover.webp` |
 | `cabin-a-frame-interior` | Страница домика `a-frame`, галерея интерьера | 4:3 | 1600×1200 | Интерьер: панорамное окно, дерево, минимализм | Интерьер домика с панорамным окном | placeholder | `media/assets/cabins/a-frame/interior-01.webp` |
 | `territory-map` | Ключ подложки из SPEC §10, см. действующий `territory-map-background` | 16:9 | 1920×1080 | Лес, озеро и дорожки на схеме территории | Схема территории глэмпинга | placeholder | `media/assets/territory/map-base.webp` |
 | `spa-cover` | Главная / «Дополнительные услуги», баня/чан | 4:3 | 1600×1200 | Баня или чан на улице, вечер, пар | Уличная баня вечером | placeholder | `media/assets/services/spa-cover.webp` |
 | `gallery-evening-01` | Главная / галерея, группа «Вечер» | 3:2 | 1800×1200 | Вечерняя атмосфера: костровая зона/подсветка домиков | Вечер на территории глэмпинга | placeholder | `media/assets/gallery/evening-01.webp` |
 
-## Hero-слои этапа 2
+## Фотографии Hero (этап 10.3)
 
-В сцене Hero зарезервированы независимые placeholder-слои `hero-cabin-object`, `hero-pine-branch`, `hero-stone-object`, `hero-water-plane`. Они сохраняют пропорции, позицию и scroll-трансформации будущих изображений. `hero-atmosphere-accent` оставлен опциональным и пока не включён.
+| id | usage | aspect_ratio | resolution | description | alt | status | file_path |
+|---|---|---|---|---|---|---|---|
+| `hero-scene-01-architecture` | Главная / Hero, сцена 01 | ≈16:9 | 1672×941 | А-фрейм среди сосен с тёплым светом в окнах | Пустой (фон) | integrated | `frontend/public/images/hero/hero-scene-01-architecture.webp` |
+| `hero-scene-02-forest` | Главная / Hero, сцена 02 | ≈16:9 | 1672×941 | Лесная тропа среди сосен | Пустой (фон) | integrated | `frontend/public/images/hero/hero-scene-02-forest.webp` |
+| `hero-scene-03-lake` | Главная / Hero, сцена 03 | ≈16:9 | 1671×941 | Северное озеро в окружении леса | Пустой (фон) | integrated | `frontend/public/images/hero/hero-scene-03-lake.webp` |
+
+Оригиналы в `hero-scenes/` содержат PNG, несмотря на расширение `.webp`. Публичные файлы — WebP без потерь; размеры и все RGB-пиксели совпадают с исходниками. Vite копирует их в `staticfiles/dist/images/hero/`, Django отдаёт по `/static/images/hero/`.
+
+## Прежние дополнительные слои Hero (этап 10.1, больше не используются)
+
+| id | usage | aspect_ratio | recommended_resolution | description | alt | status | file_path |
+|---|---|---|---|---|---|---|---|
+| `hero-stone-object` | Главная / Hero, бывший декоративный слой | 2:1 | — | Мшистый валун с растительностью и альфа-каналом | Декоративный слой | unused | `frontend/public/images/hero/hero-mossy-stone.png` |
+| `hero-water-plane` | Главная / Hero, бывший водный слой | 3:1 | — | Отражения на озере с альфа-каналом | Декоративный слой | unused | `frontend/public/images/hero/hero-lake-reflection.png` |
+
+Все пять старых PNG сохранены на прежних местах, но Hero их больше не запрашивает. `hero-atmosphere-accent` не используется.
 
 ## Последующие слоты (заполняются по мере проектирования секций, этапы 3–7)
 

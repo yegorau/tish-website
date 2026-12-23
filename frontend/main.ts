@@ -1,6 +1,8 @@
 import "./style.css";
 import { createApp, h, type DefineComponent } from "vue";
-import { createInertiaApp, router } from "@inertiajs/vue3";
+import { createInertiaApp } from "@inertiajs/vue3";
+import { reveal } from './directives/reveal';
+import { installFragmentLinks } from './navigation/fragment-links';
 
 import PrimeVue from 'primevue/config';
 import Aura from '@primeuix/themes/aura';
@@ -17,28 +19,16 @@ createInertiaApp({
 
     // Let Inertia replace the fallback title from the Django template.
     document.head.querySelector("title")?.setAttribute("inertia", "");
-    createApp({ render: () => h(App, props) })
+    const app = createApp({ render: () => h(App, props) })
       .use(plugin)
+      .directive('reveal', reveal)
       .use(PrimeVue, {
         theme: {
           preset: Aura,
         },
-      })
-      .mount(el);
-
-    const fragment = window.location.hash.slice(1);
-    if (fragment && performance.getEntriesByType('navigation').some(
-      (entry) => (entry as PerformanceNavigationTiming).type === 'reload',
-    )) {
-      // Inertia restores saved scroll on reload instead of resolving the fragment.
-      const stop = router.on('navigate', () => {
-        stop();
-        requestAnimationFrame(() => {
-          const target = document.getElementById(fragment);
-          const rect = target?.getBoundingClientRect();
-          if (rect && (rect.bottom <= 0 || rect.top >= window.innerHeight)) target?.scrollIntoView();
-        });
       });
-    }
+
+    app.mount(el);
+    app.onUnmount(installFragmentLinks());
   },
 });

@@ -219,6 +219,7 @@ def test_public_controls(page: Page, site: str, width: int) -> None:
         expect(options.nth(1)).to_have_attribute('aria-pressed', 'true')
     expect(page.locator('#scenarios-detail').get_by_role('link').first).to_have_attribute('href', re.compile(r'^/cabins/'))
 
+    page.evaluate("scrollTo({top: 0, behavior: 'instant'})")
     page.get_by_role('link', name='Смотреть территорию').tap()
     expect(page.locator('#territory')).to_be_in_viewport()
     marker = page.get_by_role('button', name='На схеме: Барнхаус')
@@ -246,7 +247,9 @@ def test_public_controls(page: Page, site: str, width: int) -> None:
     page.get_by_role('link', name='К началу', exact=True).tap()
     expect(page.locator('#top')).to_be_in_viewport()
     assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
-    assert page.locator('.hero__sticky').evaluate('(el) => getComputedStyle(el).position') != 'sticky'
+    expect(page.locator('.hero__stage')).to_have_css('position', 'relative')
+    expect(page.locator('.hero img')).to_have_count(1)
+    expect(page.locator('.hero img')).to_have_css('transform', 'none')
     assert not page.locator('a[href="#"]').count()
 
 
@@ -274,9 +277,184 @@ def test_prices_empty_catalog_and_hero_focus(page: Page, site: str) -> None:
     page.goto(site)
     choose = page.get_by_role('link', name='Выбрать домик')
     choose.focus()
-    expect(page.locator('.hero__message')).to_have_css('opacity', '1')
+    expect(choose).to_be_focused()
+    expect(choose).to_be_in_viewport()
+    expect(choose).to_have_css('outline-width', '2px')
     choose.press('Enter')
     expect(page.locator('#cabins')).to_be_in_viewport()
+
+
+def test_hero_reversible_scroll(page: Page, site: str) -> None:
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.emulate_media(reduced_motion='no-preference')
+    page.goto(site)
+    expect(page.locator('.hero img')).to_have_count(3)
+    page.wait_for_function("[...document.querySelectorAll('.hero img')].every(img => img.naturalWidth > 0)")
+
+    def seek(progress: float) -> list[float]:
+        return page.locator('.hero').evaluate("""async (hero, progress) => {
+            const stage = hero.querySelector('.hero__stage');
+            const rect = hero.getBoundingClientRect();
+            const range = rect.height - stage.offsetHeight;
+            scrollTo({top: scrollY + rect.top + range * progress, behavior: 'instant'});
+            for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+            const layers = hero.querySelectorAll('.hero__photo, .hero__intro, .hero__line');
+            return [...layers].map(layer => Number(getComputedStyle(layer).opacity));
+        }""", progress)
+
+    actions = page.locator('.hero__actions')
+    stops = (0, .25, .5, .7, .75, .9, 1)
+    forward = {}
+    for progress in stops:
+        forward[progress] = seek(progress)
+        expect(actions).to_have_js_property('inert', progress != 0)
+    assert forward[0] == [1, 0, 0, 1, 0, 0]
+    assert 0 < forward[.25][1] < 1
+    assert forward[.5] == [1, 1, 0, 0, 1, 0]
+    assert 0 < forward[.7][2] < 1
+    assert forward[.9] == forward[1] == [1, 1, 1, 0, 0, 1]
+    for progress in reversed(stops):
+        assert forward[progress] == seek(progress)
+        expect(actions).to_have_js_property('inert', progress != 0)
+
+
+@pytest.mark.parametrize('width', [320, 390, 768, 1024, 1440])
+def test_smooth_hero_fragments(page: Page, site: str, width: int) -> None:
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.emulate_media(reduced_motion='no-preference')
+    for fragment in ('cabins', 'territory'):
+        page.goto(site)
+        link = page.locator(f'.hero a[href="#{fragment}"]')
+        link.focus()
+        expect(link).to_have_css('outline-width', '2px')
+        page.evaluate('''() => {
+            window.heroScrollPositions = [];
+            window.addEventListener('scroll', () => window.heroScrollPositions.push(scrollY));
+        }''')
+        link.press('Enter')
+        expect(page).to_have_url(f'{site}/#{fragment}')
+        expect(page.locator(f'#{fragment}')).to_be_focused()
+        page.wait_for_function('''id => {
+            const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart);
+            return Math.abs(document.getElementById(id).getBoundingClientRect().top - inset) <= 1;
+        }''', arg=fragment)
+        assert page.evaluate('''() => {
+            const stickyDistance = document.querySelector('.hero').offsetHeight
+                - document.querySelector('.hero__stage').offsetHeight;
+            return heroScrollPositions.filter(y => 0 < y && y < stickyDistance).length > 1
+                && document.querySelector('.hero__photo--lake').style.opacity === '1';
+        }''')
+        assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+        page.go_back()
+        page.wait_for_function('scrollY === 0')
+        page.go_forward()
+        expect(page.locator(f'#{fragment}')).to_be_in_viewport()
+
+
+def test_interrupted_anchor_scroll(page: Page, site: str) -> None:
+    page.emulate_media(reduced_motion='no-preference')
+    page.goto(site)
+    link = page.locator('.hero__button')
+    assert link.evaluate('''async link => {
+        link.click();
+        for (let i = 0; i < 60; i++) {
+            await new Promise(requestAnimationFrame);
+            if (scrollY > 0) {
+                history.back();
+                return true;
+            }
+        }
+        return false;
+    }''')
+    expect(page).to_have_url(f'{site}/')
+    page.wait_for_function('scrollY === 0')
+    page.go_forward()
+    expect(page.locator('#cabins')).to_be_in_viewport()
+
+    page.goto(site)
+    page.get_by_role('link', name='Смотреть территорию').click()
+    page.wait_for_function('scrollY > 100')
+    page.mouse.move(200, 400)
+    page.mouse.wheel(0, -1200)
+    page.wait_for_function('''async () => {
+        const start = scrollY;
+        if (start >= document.querySelector('.hero').offsetHeight) return false;
+        for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+        return scrollY <= start;
+    }''')
+    page.mouse.wheel(0, -1200)
+    page.wait_for_function('scrollY === 0')
+
+
+def test_fragment_navigation_between_pages(page: Page, site: str) -> None:
+    page.goto(f'{site}/cabins/')
+    page.keyboard.press('Tab')
+    skip = page.get_by_role('link', name='К содержанию')
+    expect(skip).to_be_focused()
+    skip.press('Enter')
+    expect(page.locator('#content')).to_be_focused()
+    page.get_by_role('button', name='Меню').tap()
+    page.get_by_role('link', name='Каталог', exact=True).tap()
+    expect(page.locator('#catalog')).to_be_in_viewport()
+    page.locator('#catalog h3 a').filter(has_text='Барнхаус').tap()
+    page.get_by_role('button', name='Меню').tap()
+    page.get_by_role('navigation').get_by_role('link', name='Оставить заявку').tap()
+    expect(page).to_have_url(f'{site}/?cabin=barnhouse#booking')
+    expect(page.locator('#booking')).to_be_in_viewport()
+    expect(page.get_by_label('Домик', exact=True)).to_have_value('barnhouse')
+    page.go_back()
+    expect(page.get_by_role('heading', name='Барнхаус', exact=True)).to_be_visible()
+    page.go_forward()
+    expect(page.locator('#booking')).to_be_in_viewport()
+    for fragment in ('gallery', 'faq', 'booking'):
+        page.goto(f'{site}/#{fragment}')
+        expect(page.locator(f'#{fragment}')).to_be_in_viewport()
+    expect(page.locator('[data-reveal-state]')).to_have_count(0)
+
+
+def test_reveal_once_and_dynamic_catalog_cards(page: Page, site: str) -> None:
+    page.emulate_media(reduced_motion='no-preference')
+    page.goto(site)
+    heading = page.locator('#about-title')
+    expect(heading).to_have_attribute('data-reveal-state', 'pending')
+    expect(heading).to_have_css('opacity', '0')
+    heading.evaluate('element => element.scrollIntoView()')
+    expect(heading).to_have_attribute('data-reveal-state', 'entering')
+    expect(heading).to_have_css('opacity', '1')
+    page.evaluate('scrollTo(0, 0)')
+    heading.evaluate('element => element.scrollIntoView()')
+    expect(heading).to_have_css('animation-name', 'none')
+
+    question = page.locator('#faq button').first
+    question.focus()
+    expect(question).to_be_focused()
+    expect(page.locator('.faq__items')).to_have_css('opacity', '1')
+    question.press('Enter')
+    expect(question).to_have_attribute('aria-expanded', 'true')
+
+    page.goto(f'{site}/cabins/')
+    guests = page.get_by_label('Гости', exact=True)
+    guests.evaluate("select => { select.value = '6'; select.dispatchEvent(new Event('change')); }")
+    cards = page.locator('#catalog article')
+    expect(cards).to_have_count(1)
+    guests.evaluate("select => { select.value = 'all'; select.dispatchEvent(new Event('change')); }")
+    expect(cards).to_have_count(6)
+    expect(cards.first).to_have_attribute('data-reveal-state', 'pending')
+    cards.first.evaluate('element => element.scrollIntoView()')
+    expect(cards.first).to_have_attribute('data-reveal-state', 'entering')
+    page.emulate_media(reduced_motion='reduce')
+    expect(cards.first).to_have_css('opacity', '1')
+    expect(cards.first).to_have_css('animation-name', 'none')
+    expect(cards.last).to_have_css('opacity', '1')
+
+
+def test_reveal_is_visible_without_observer(page: Page, site: str) -> None:
+    page.emulate_media(reduced_motion='no-preference')
+    page.add_init_script('window.IntersectionObserver = undefined')
+    page.goto(site)
+    expect(page.locator('#about-title')).to_have_css('opacity', '1')
+    expect(page.locator('.booking__form')).to_have_css('opacity', '1')
+    expect(page.locator('[data-reveal-state]')).to_have_count(0)
 
 
 def test_admin_theme_and_content(page: Page, site: str) -> None:

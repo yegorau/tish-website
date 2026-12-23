@@ -4,7 +4,10 @@ import UiButton from '../ui/ui-button.vue';
 import UiContainer from '../ui/ui-container.vue';
 import UiLink from '../ui/ui-link.vue';
 
-defineProps<{ links: readonly { label: string; href: string }[] }>();
+defineProps<{
+  links: readonly { label: string; href: string }[];
+  overHero?: boolean;
+}>();
 
 const menuOpen = ref(false);
 const menuToggle = useTemplateRef<InstanceType<typeof UiButton>>('menuToggle');
@@ -18,7 +21,7 @@ function closeOnEscape(event: KeyboardEvent) {
 </script>
 
 <template>
-  <header id="top" class="site-header" @keydown.esc="closeOnEscape">
+  <header id="top" class="site-header" :class="{ 'site-header--over-hero': overHero }" @keydown.esc="closeOnEscape">
     <UiContainer class="site-header__inner">
       <UiLink class="site-header__skip" href="#content">К содержанию</UiLink>
       <UiLink class="site-header__brand" href="/" inertia variant="plain" aria-label="ТИШЬ — главная">ТИШЬ</UiLink>
@@ -47,6 +50,15 @@ function closeOnEscape(event: KeyboardEvent) {
 <style scoped>
 @reference '../../style.css';
 .site-header { border-block-end: 1px solid var(--ui-line); }
+
+.site-header--over-hero {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  border-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  background: color-mix(in srgb, var(--color-paper) 72%, transparent);
+  backdrop-filter: blur(8px);
+}
 
 .site-header__inner {
   display: grid;

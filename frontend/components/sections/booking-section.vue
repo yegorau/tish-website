@@ -80,13 +80,13 @@ function submit() {
 <template>
   <section id="booking" class="booking" data-tone="dark" aria-labelledby="booking-title">
     <UiContainer class="booking__layout">
-      <header>
+      <header v-reveal>
         <UiText variant="label" tone="secondary" class="booking__label">09 / НАЧАЛО ОТДЫХА</UiText>
         <UiText id="booking-title" as="h2" variant="display" class="booking__title">Время, которое принадлежит вам.</UiText>
         <UiText tone="secondary" class="booking__intro">Выберите подходящий домик и оставьте заявку. Мы поможем организовать отдых, в котором не нужно никуда торопиться.</UiText>
       </header>
 
-      <form ref="formElement" class="booking__form" aria-label="Заявка на проживание" @submit.prevent="submit">
+      <form ref="formElement" v-reveal class="booking__form" aria-label="Заявка на проживание" @submit.prevent="submit">
         <fieldset class="booking__fields" :disabled="form.processing">
           <legend class="sr-only">Данные для заявки</legend>
           <div v-for="field in contactFields" :key="field.name" class="booking__field">

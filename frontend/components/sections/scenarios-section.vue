@@ -52,13 +52,13 @@ function formatPrice({ price, price_type }: ServiceData) {
 <template>
   <section id="scenarios" class="scenarios" aria-labelledby="scenarios-title">
     <UiContainer>
-      <div class="scenarios__heading">
+      <div v-reveal class="scenarios__heading">
         <p class="scenarios__eyebrow">04 / СЦЕНАРИИ ОТДЫХА</p>
         <h2 id="scenarios-title">У каждого — свой способ отдыхать.</h2>
       </div>
 
       <div v-if="activeScenario" class="scenarios__layout">
-        <ol ref="selector" class="scenarios__selector" role="list" aria-label="Сценарии отдыха" @keydown="onSelectorKeydown">
+        <ol ref="selector" v-reveal class="scenarios__selector" role="list" aria-label="Сценарии отдыха" @keydown="onSelectorKeydown">
           <li v-for="(scenario, index) in scenarios" :key="scenario.id">
             <button
               class="scenarios__option"
@@ -73,7 +73,7 @@ function formatPrice({ price, price_type }: ServiceData) {
           </li>
         </ol>
 
-        <div id="scenarios-detail" class="scenarios__panel">
+        <div id="scenarios-detail" v-reveal="80" class="scenarios__panel">
           <Transition name="scenario-panel" @before-leave="hideLeavingPanel">
             <article :key="activeScenario.slug" class="scenario-detail">
               <div class="scenario-detail__media">

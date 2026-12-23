@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, useTemplateRef } from 'vue';
+
 import UiContainer from '../ui/ui-container.vue';
 import UiMediaPlaceholder from '../ui/ui-media-placeholder.vue';
 import UiText from '../ui/ui-text.vue';
@@ -24,44 +24,24 @@ withDefaults(defineProps<{ content?: AboutContent }>(), {
   }),
 });
 
-const section = useTemplateRef<HTMLElement>('section');
-let observer: IntersectionObserver | undefined;
-
-onMounted(() => {
-  if (!section.value || typeof IntersectionObserver !== 'function') return;
-
-  observer = new IntersectionObserver((entries, currentObserver) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add('about__revealed');
-      currentObserver.unobserve(entry.target);
-    }
-  }, { threshold: 0.15 });
-
-  for (const element of section.value.querySelectorAll('[data-about-reveal]')) {
-    observer.observe(element);
-  }
-});
-
-onUnmounted(() => observer?.disconnect());
 </script>
 
 <template>
-  <section id="about" ref="section" class="about" data-tone="dark" aria-labelledby="about-title">
+  <section id="about" class="about" data-tone="dark" aria-labelledby="about-title">
     <UiContainer>
       <UiText class="about__eyebrow" variant="label" tone="secondary">{{ content.eyebrow }}</UiText>
-      <h2 id="about-title" class="about__title" data-about-reveal>
+      <h2 id="about-title" v-reveal class="about__title">
         {{ content.title }}
         <span>{{ content.titleContinuation }}</span>
       </h2>
 
       <div class="about__layout">
-        <div class="about__copy" data-about-reveal>
-          <div class="about__paragraphs">
+        <div class="about__copy">
+          <div v-reveal class="about__paragraphs">
             <p class="about__introduction">{{ content.introduction }}</p>
             <UiText class="about__description" tone="secondary">{{ content.description }}</UiText>
           </div>
-          <ul class="about__highlights" role="list">
+          <ul v-reveal="80" class="about__highlights" role="list">
             <li v-for="highlight in content.highlights" :key="highlight">{{ highlight }}</li>
           </ul>
         </div>
@@ -70,7 +50,7 @@ onUnmounted(() => observer?.disconnect());
           id="about-architecture-main"
           class="about__media"
           label="about-architecture-main"
-          data-about-reveal
+          v-reveal="80"
         />
       </div>
     </UiContainer>
@@ -182,28 +162,5 @@ onUnmounted(() => observer?.disconnect());
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .about__revealed {
-    animation: about-reveal 480ms ease-out;
-  }
 
-  .about__copy.about__revealed {
-    animation-duration: 540ms;
-  }
-
-  .about__media.about__revealed {
-    animation-duration: 600ms;
-  }
-}
-
-@keyframes about-reveal {
-  from {
-    opacity: 0.65;
-    transform: translateY(var(--space-3));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 </style>

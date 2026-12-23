@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import type { GalleryImageData } from '../../types/gallery';
 import UiContainer from '../ui/ui-container.vue';
 import UiText from '../ui/ui-text.vue';
 import GalleryMedia from './gallery-media.vue';
 
 const props = defineProps<{ images: GalleryImageData[] }>();
-const section = useTemplateRef<HTMLElement>('section');
+
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const closeButton = useTemplateRef<HTMLButtonElement>('closeButton');
 const activeId = ref<number>();
@@ -15,30 +15,11 @@ const activeImage = computed(() => props.images[activeIndex.value]);
 let opener: HTMLElement | undefined;
 let scrollStyle: string | undefined;
 let touchStart: { id: number; x: number; y: number } | undefined;
-let observer: IntersectionObserver | undefined;
 
-function observeFrames() {
-  section.value?.querySelectorAll('[data-gallery-frame]:not(.gallery__revealed)').forEach((frame) => {
-    observer?.observe(frame);
-  });
-}
-
-onMounted(() => {
-  if (typeof IntersectionObserver !== 'function') return;
-  observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add('gallery__revealed');
-      observer?.unobserve(entry.target);
-    }
-  }, { threshold: 0.12 });
-  observeFrames();
-});
 
 watch(() => props.images, () => {
   if (activeId.value !== undefined && !activeImage.value) close();
-  observer?.disconnect();
-  observeFrames();
+
 }, { flush: 'post' });
 
 function open(image: GalleryImageData, event: MouseEvent) {
@@ -66,7 +47,6 @@ function close() {
 }
 
 onBeforeUnmount(() => {
-  observer?.disconnect();
   dialog.value?.close();
   resetViewer(false);
 });
@@ -111,10 +91,10 @@ function endSwipe(event: TouchEvent) {
 </script>
 
 <template>
-  <section v-if="images.length" id="gallery" ref="section" class="gallery" aria-labelledby="gallery-title">
+  <section v-if="images.length" id="gallery" class="gallery" aria-labelledby="gallery-title">
     <UiContainer>
       <UiText variant="label" class="gallery__label">07 / ГАЛЕРЕЯ</UiText>
-      <header class="gallery__intro">
+      <header v-reveal class="gallery__intro">
         <h2 id="gallery-title">Моменты, которые остаются.</h2>
         <UiText class="gallery__lead" tone="secondary">
           Свет в окнах. Тишина леса. Утро у воды. Здесь у каждого момента есть своё место.
@@ -122,9 +102,9 @@ function endSwipe(event: TouchEvent) {
       </header>
 
       <ul class="gallery__grid" role="list">
-        <li v-for="image in images" :key="image.id" class="gallery__item" :class="`gallery__item--${image.layout_variant}`">
+        <li v-for="(image, index) in images" :key="image.id" v-reveal="(index % 2) * 80" class="gallery__item" :class="`gallery__item--${image.layout_variant}`">
           <div class="gallery__frame">
-            <GalleryMedia :image="image" data-gallery-frame />
+            <GalleryMedia :image="image" />
             <button
               type="button"
               class="gallery__open"
@@ -285,11 +265,6 @@ function endSwipe(event: TouchEvent) {
   .gallery__grid { gap: var(--space-16) var(--space-8); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .gallery__revealed { animation: gallery-reveal 640ms cubic-bezier(.23, 1, .32, 1); }
-  .gallery__frame:focus-within .gallery__revealed { animation: none; }
-  @keyframes gallery-reveal { from { opacity: .45; transform: translateY(.5rem); } }
-}
 
 .viewer {
   position: fixed;

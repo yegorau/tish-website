@@ -12,12 +12,12 @@ const openId = ref<number | null>(null);
 <template>
   <section v-if="items.length" id="faq" class="faq" aria-labelledby="faq-title">
     <UiContainer class="faq__layout">
-      <header>
+      <header v-reveal>
         <UiText variant="label" tone="secondary" class="faq__label">08 / ВОПРОСЫ И ОТВЕТЫ</UiText>
         <UiText id="faq-title" as="h2" variant="title" class="faq__title">Прежде чем оказаться в тишине.</UiText>
       </header>
 
-      <ul class="faq__items" role="list">
+      <ul v-reveal class="faq__items" role="list">
         <li v-for="item in items" :key="item.id" class="faq__item">
           <h3>
             <button

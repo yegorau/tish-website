@@ -61,14 +61,14 @@ function priceUnit({ price_type }: ServiceData) {
 <template>
   <section id="services" class="services" data-tone="dark" aria-labelledby="services-title">
     <UiContainer>
-      <div class="services__heading">
+      <div v-reveal class="services__heading">
         <p class="services__eyebrow">05 / ДОПОЛНИТЕЛЬНЫЕ УСЛУГИ</p>
         <h2 id="services-title">Отдых состоит из деталей.</h2>
         <p class="services__subtitle">Баня, горячий чан, завтраки и всё, что делает время за городом особенным.</p>
       </div>
 
       <div v-if="activeService" class="services__layout">
-        <ol ref="selector" class="services__selector" role="list" aria-label="Дополнительные услуги" @keydown="onSelectorKeydown">
+        <ol ref="selector" v-reveal class="services__selector" role="list" aria-label="Дополнительные услуги" @keydown="onSelectorKeydown">
           <li v-for="(service, index) in services" :key="service.slug">
             <button
               class="services__option"
@@ -84,7 +84,7 @@ function priceUnit({ price_type }: ServiceData) {
           </li>
         </ol>
 
-        <div id="services-detail" class="services__panel">
+        <div id="services-detail" v-reveal="80" class="services__panel">
           <Transition name="service-panel" @before-leave="hideLeavingPanel">
             <article :key="activeService.slug" class="service-detail">
               <div class="service-detail__media">
