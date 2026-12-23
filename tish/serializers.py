@@ -24,6 +24,12 @@ from tish.models import (
 )
 
 
+def _uploaded_url(image_field) -> str:
+    """Публичный URL загруженного через Admin файла, либо пустая строка."""
+    name = getattr(image_field, 'name', '') or ''
+    return image_field.url if name else ''
+
+
 @dataclass(frozen=True)
 class AmenityData:
     slug: str
@@ -167,7 +173,7 @@ def serialize_gallery_image(image: GalleryImage) -> GalleryImageData:
         title=image.title,
         caption=image.caption,
         image_key=image.image_key,
-        image_path=image.image_path,
+        image_path=_uploaded_url(image.image) or image.image_path,
         alt_text=image.alt_text,
         layout_variant=image.layout_variant,
     )
@@ -193,9 +199,10 @@ def serialize_amenity(amenity: Amenity) -> AmenityData:
 
 
 def serialize_image(image: CabinImage) -> ImageData:
+    # Загруженный через Admin файл имеет приоритет над зарезервированным путём.
     return ImageData(
         asset_key=image.asset_key,
-        file_path=image.file_path,
+        file_path=_uploaded_url(image.image) or image.file_path,
         alt=image.alt,
         category=image.category,
         is_cover=image.is_cover,
@@ -203,6 +210,7 @@ def serialize_image(image: CabinImage) -> ImageData:
 
 
 def serialize_service(service: Service) -> ServiceData:
+    image_path = _uploaded_url(service.image) or service.image_path
     return ServiceData(
         slug=service.slug,
         name=service.name,
@@ -210,8 +218,8 @@ def serialize_service(service: Service) -> ServiceData:
         price=_price(service.price),
         price_type=service.price_type,
         image_key=service.image_key,
-        image_path=service.image_path,
-        image_alt=PHOTO_ALTS.get(service.image_path, ''),
+        image_path=image_path,
+        image_alt=PHOTO_ALTS.get(image_path, ''),
     )
 
 
@@ -222,7 +230,7 @@ def serialize_scenario(scenario: StayScenario) -> ScenarioData:
         short_description=scenario.short_description,
         description=scenario.description,
         image_key=scenario.image_key,
-        image_path=scenario.image_path,
+        image_path=_uploaded_url(scenario.image) or scenario.image_path,
     )
 
 
@@ -233,6 +241,7 @@ def serialize_scenario_list(scenario: StayScenario) -> ScenarioListData:
     изображениями и удобствами) и `services` (опубликованные) — иначе фильтрация
     публикации не применится.
     """
+    image_path = _uploaded_url(scenario.image) or scenario.image_path
     return ScenarioListData(
         id=scenario.pk,
         slug=scenario.slug,
@@ -240,10 +249,10 @@ def serialize_scenario_list(scenario: StayScenario) -> ScenarioListData:
         short_description=scenario.short_description,
         description=scenario.description,
         image_key=scenario.image_key,
-        image_path=scenario.image_path,
+        image_path=image_path,
         cabins=[serialize_cabin_card(cabin) for cabin in scenario.cabins.all()],
         services=[serialize_service(s) for s in scenario.services.all()],
-        image_alt=PHOTO_ALTS.get(scenario.image_path, ''),
+        image_alt=PHOTO_ALTS.get(image_path, ''),
     )
 
 
@@ -279,11 +288,16 @@ def serialize_territory_point(
             price_type=service.price_type,
         )
         if point.point_type == 'sauna':
-            image_path = service.image_path
+            image_path = _uploaded_url(service.image) or service.image_path
             image_alt = PHOTO_ALTS.get(image_path, point.name if image_path else '')
     if point.asset_key in TERRITORY_PHOTOS:
         image_path = TERRITORY_PHOTOS[point.asset_key]
         image_alt = PHOTO_ALTS[image_path]
+    # Файл, загруженный непосредственно на точку, имеет наивысший приоритет.
+    uploaded = _uploaded_url(point.image)
+    if uploaded:
+        image_path = uploaded
+        image_alt = image_alt or point.name
 
     return TerritoryPointData(
         id=point.pk,

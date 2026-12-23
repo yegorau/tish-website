@@ -25,6 +25,12 @@
 5. **Пути изображений:** `file_path` / `image_path` указывают на слоты из `ASSET_MANIFEST.md`.
    Обложки `CabinImage` используют публичные пути сайта, например `/static/images/cabins/cabin-a-frame-cover.png`.
    Для обложки путь без начального `/` также читается от корня сайта. Пустой путь и ошибка загрузки показывают медиазаглушку.
+   С этапа CMS 2: если владелец загрузил файл через Django Admin (опциональные
+   `ImageField`-поля `CabinImage.image`, `Service.image`, `StayScenario.image`,
+   `GalleryImage.image`, `TerritoryPoint.image`), сериализатор отдаёт его URL вида
+   `/media/<раздел>/<uuid>.<расширение>` в том же поле `file_path` / `image_path`.
+   Приоритет: загруженный файл → старый путь из `ASSET_MANIFEST.md` → медиазаглушка.
+   Разделение на фронтенде не требуется.
 6. **Сортировка:** домики, удобства, услуги, сценарии — по `sort_order, id`
    (умолчание моделей); изображения — по `sort_order, id`, обложка — `is_cover=true`.
 7. **URL:** маршруты именованные — `cabins` (`/cabins/`), `cabin_detail`

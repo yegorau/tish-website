@@ -18,6 +18,7 @@ from tish.models import (
     CabinType,
     FAQItem,
     GalleryImage,
+    PageContent,
     Service,
     SiteSettings,
     StayScenario,
@@ -45,6 +46,7 @@ class Command(BaseCommand):
             return
         if not options.get('gallery_only'):
             self._seed_settings()
+            self._seed_page_content()
             cabins = self._seed_cabins()
             self._seed_cabin_images(cabins)
             services = self._seed_services(cabins)
@@ -113,6 +115,11 @@ class Command(BaseCommand):
         SiteSettings.objects.update_or_create(
             key=SiteSettings.KEY, defaults=demo_data.SITE_SETTINGS
         )
+
+    def _seed_page_content(self) -> None:
+        # Только создание: записи, отредактированные владельцем, не перезаписываются.
+        for item in demo_data.PAGE_CONTENT:
+            PageContent.objects.get_or_create(key=item['key'], defaults=item)
 
     def _seed_amenities(self) -> dict[str, Amenity]:
         amenities: dict[str, Amenity] = {}
