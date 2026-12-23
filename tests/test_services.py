@@ -51,6 +51,7 @@ def test_index_service_fields(client, service):
         'price_type': 'fixed',
         'image_key': 'spa-cover',
         'image_path': 'media/assets/services/spa-cover.webp',
+        'image_alt': '',
     }
 
 

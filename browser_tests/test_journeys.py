@@ -9,7 +9,7 @@ import pytest
 from django.core.management import call_command
 from playwright.sync_api import Browser, Page, Response, expect, sync_playwright
 
-from tish.models import BookingRequest, Cabin, FAQItem, GalleryImage, Service, StayScenario, TerritoryPoint
+from tish.models import BookingRequest, Cabin, CabinImage, FAQItem, GalleryImage, Service, StayScenario, TerritoryPoint
 
 PLACEHOLDER_PATHS = {
     f'/{path}' for path in re.findall(
@@ -115,9 +115,10 @@ def test_booking_from_selected_cabin(page: Page, site: str) -> None:
     page.goto(site)
     page.get_by_role('link', name='Выбрать домик').tap()
     expect(page).to_have_url(f'{site}/#cabins')
-    wheel = page.get_by_role('region', name='Выбор домика')
-    wheel.get_by_role('button', name='Барнхаус').tap()
-    expect(wheel.get_by_role('button', name='Барнхаус')).to_have_attribute('aria-pressed', 'true')
+    options = page.get_by_role('list', name='Выбор домика')
+    barnhouse = options.get_by_role('button', name='Барнхаус')
+    barnhouse.tap()
+    expect(barnhouse).to_have_attribute('aria-pressed', 'true')
     page.locator('#cabins').get_by_role('link', name='Подробнее').tap()
     expect(page).to_have_url(f'{site}/cabins/barnhouse/')
     page.locator('#inquiry').get_by_role('link', name='Оставить заявку').tap()
@@ -208,9 +209,19 @@ def test_public_controls(page: Page, site: str, width: int) -> None:
     page.get_by_role('link', name='ТИШЬ — главная').tap()
     expect(page).to_have_url(f'{site}/')
     page.get_by_role('link', name='Выбрать домик').tap()
-    wheel = page.get_by_role('region', name='Выбор домика')
-    wheel.press('ArrowDown')
-    expect(wheel.get_by_role('button', name='Барнхаус')).to_have_attribute('aria-pressed', 'true')
+    if width < 768:
+        options = page.get_by_role('list', name='Выбор домика')
+        barnhouse = options.get_by_role('button', name='Барнхаус')
+        barnhouse.tap()
+    else:
+        wheel = page.get_by_role('region', name='Выбор домика')
+        wheel.press('ArrowDown')
+        barnhouse = wheel.get_by_role('button', name='Барнхаус')
+    expect(barnhouse).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#cabins h3')).to_have_text('Барнхаус')
+    photo = page.locator('#cabins').get_by_role('img', name='Экстерьер домика «Барнхаус»')
+    expect(photo).to_have_attribute('src', '/static/images/cabins/cabin-barnhouse-cover.png')
+    assert photo.evaluate('img => img.complete && img.naturalWidth > 0')
 
     for section in ('scenarios', 'services'):
         options = page.locator(f'#{section}').get_by_role('button')
@@ -251,6 +262,78 @@ def test_public_controls(page: Page, site: str, width: int) -> None:
     expect(page.locator('.hero img')).to_have_count(1)
     expect(page.locator('.hero img')).to_have_css('transform', 'none')
     assert not page.locator('a[href="#"]').count()
+
+
+@pytest.mark.parametrize('width', [390, 768, 1440])
+def test_site_media(page: Page, site: str, width: int) -> None:
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.goto(site)
+    response = page.request.get(site, headers={'X-Inertia': 'true'})
+    assert response.ok
+    props = response.json()['props']
+
+    def check_photo(selector: str, path: str, fit: str = 'cover') -> None:
+        photo = page.locator(selector)
+        photo.scroll_into_view_if_needed()
+        expect(photo).to_have_attribute('src', path)
+        expect(photo).to_be_visible()
+        expect(photo).to_be_in_viewport()
+        expect(photo).to_have_css('object-fit', fit)
+        page.wait_for_function(
+            'selector => { const img = document.querySelector(selector); '
+            'return img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0; }',
+            arg=selector,
+        )
+        assert photo.get_attribute('alt')
+
+    check_photo('#about img', '/static/images/about/about-architecture-main.png')
+    for section in ('scenarios', 'services'):
+        options = page.locator(f'#{section} button[aria-pressed]')
+        expect(options).to_have_count(4 if section == 'scenarios' else 6)
+        for index, item in enumerate(props[section]):
+            options.nth(index).tap()
+            expect(options.nth(index)).to_have_attribute('aria-pressed', 'true')
+            panel = f'#{section}-detail article:not([aria-hidden="true"])'
+            expect(page.locator(panel).get_by_role('heading', name=item['name'], exact=True)).to_be_visible()
+            if item['slug'] == 'rental':
+                expect(page.locator(f'{panel} .service-detail__placeholder')).to_be_visible()
+            else:
+                check_photo(f'{panel} img', item['image_path'])
+
+    expect(page.locator('#territory svg[data-asset-key="territory-map-background"]')).to_be_visible()
+    expect(page.get_by_role('button', name=re.compile('^На схеме:'))).to_have_count(10)
+    for point in props['territory_points']:
+        page.get_by_role('button', name=f"На схеме: {point['name']}", exact=True).tap()
+        expect(page.locator('#territory-point-title')).to_have_text(point['name'])
+        if point['slug'] in {'parking', 'pier'}:
+            expect(page.locator('#territory-detail .media-placeholder')).to_be_visible()
+        else:
+            check_photo('#territory-detail img', point['image_path'])
+
+    expect(page.locator('#gallery img')).to_have_count(5)
+    for image in props['gallery_images']:
+        path = image['image_path']
+        check_photo(f'#gallery img[src="{path}"]', path)
+
+    opener = page.get_by_role('button', name=re.compile('^Открыть кадр:')).first
+    opener.tap()
+    dialog = page.get_by_role('dialog', name='Просмотр галереи')
+    expect(dialog).to_be_in_viewport()
+    for image in props['gallery_images']:
+        check_photo('dialog[open] img', image['image_path'], fit='contain')
+        page.keyboard.press('ArrowRight')
+    if width == 390:
+        stage = dialog.locator('.viewer__stage')
+        stage.evaluate('''el => {
+            const touch = (clientX) => new Touch({ identifier: 0, target: el, clientX, clientY: 200 });
+            el.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(220)], bubbles: true }));
+            el.dispatchEvent(new TouchEvent('touchend', { changedTouches: [touch(100)], bubbles: true }));
+        }''')
+        check_photo('dialog[open] img', props['gallery_images'][1]['image_path'], fit='contain')
+    page.keyboard.press('Escape')
+    expect(dialog).not_to_be_visible()
+    expect(opener).to_be_focused()
+    assert page.evaluate('document.documentElement.scrollWidth === document.documentElement.clientWidth')
 
 
 def test_prices_empty_catalog_and_hero_focus(page: Page, site: str) -> None:
@@ -500,3 +583,16 @@ def test_admin_theme_and_content(page: Page, site: str) -> None:
             expect(page.locator('.messagelist .success')).to_be_visible()
             with ThreadPoolExecutor(max_workers=1) as worker:
                 assert worker.submit(BookingRequest.objects.get).result().status == BookingRequest.Status.CONTACTED
+
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        cover = worker.submit(CabinImage.objects.get, asset_key='cabin-a-frame-cover').result()
+    replacement = '/static/images/cabins/cabin-barnhouse-cover.png'
+    page.goto(f'{site}/admin/tish/cabinimage/{cover.pk}/change/')
+    page.locator('#id_file_path').fill(replacement)
+    page.locator('input[name=_save]').click()
+    expect(page.locator('.messagelist .success')).to_be_visible()
+    page.goto(f'{site}/cabins/a-frame/')
+    photo = page.locator('.gallery-slot--wide').get_by_role('img', name='Экстерьер домика «А-фрейм»')
+    photo.scroll_into_view_if_needed()
+    expect(photo).to_have_attribute('src', replacement)
+    assert photo.evaluate('img => img.complete && img.naturalWidth > 0')

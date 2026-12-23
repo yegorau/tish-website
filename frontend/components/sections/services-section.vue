@@ -91,7 +91,7 @@ function priceUnit({ price_type }: ServiceData) {
                 <img
                   v-if="activeService.image_path && !failedImages.has(activeService.image_path)"
                   :src="activeService.image_path"
-                  alt=""
+                  :alt="activeService.image_alt ?? ''"
                   loading="lazy"
                   decoding="async"
                   :data-asset-key="activeService.image_key || undefined"

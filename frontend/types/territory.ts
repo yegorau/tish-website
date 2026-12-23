@@ -22,6 +22,8 @@ export interface TerritoryPointData {
   x_percent: number;
   y_percent: number;
   asset_key: string;
+  image_path?: string;
+  image_alt?: string;
   cabin: TerritoryCabinData | null;
   service: TerritoryServiceData | null;
 }

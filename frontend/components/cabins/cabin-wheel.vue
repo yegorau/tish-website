@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import type { CabinCardData } from '../../types/cabins';
+import CabinPhoto from './cabin-photo.vue';
 
 const props = defineProps<{ cabins: CabinCardData[] }>();
 
 const selectedIndex = ref(0);
 const wheelElement = ref<HTMLElement | null>(null);
+const mobileList = ref<HTMLOListElement | null>(null);
+const failedCoverPaths = ref(new Set<string>());
 const WHEEL_THRESHOLD = 14;
 const WHEEL_GESTURE_GAP = 110;
 let wheelDelta = 0;
@@ -16,6 +19,11 @@ let wheelStepTaken = false;
 let dragStart: { pointerId: number; x: number; y: number } | null = null;
 
 const selectedCabin = computed(() => props.cabins[selectedIndex.value] ?? null);
+const coverPath = computed(() => {
+  const path = selectedCabin.value?.cover?.file_path;
+  return path && !failedCoverPaths.value.has(path) ? path : undefined;
+});
+const selectionCount = computed(() => `${String(selectedIndex.value + 1).padStart(2, '0')} / ${String(props.cabins.length).padStart(2, '0')}`);
 const formattedPrice = computed(() => {
   const price = selectedCabin.value?.price_from;
   if (!price) return 'Цена по запросу';
@@ -28,6 +36,25 @@ const visibleTicks = Array.from({ length: 60 }, (_, index) => index);
 function select(index: number) {
   selectedIndex.value = Math.max(0, Math.min(index, props.cabins.length - 1));
 }
+
+function revealMobileSelection() {
+  const list = mobileList.value;
+  const active = list?.querySelector('[aria-pressed="true"]');
+  if (!list?.clientWidth || !active) return;
+
+  const viewport = list.getBoundingClientRect();
+  const button = active.getBoundingClientRect();
+  if (button.left < viewport.left) list.scrollLeft += button.left - viewport.left;
+  else if (button.right > viewport.right) list.scrollLeft += button.right - viewport.right;
+}
+
+watch(selectedIndex, revealMobileSelection, { flush: 'post' });
+watch(mobileList, (list, _, onCleanup) => {
+  if (!list) return;
+  const observer = new ResizeObserver(revealMobileSelection);
+  observer.observe(list);
+  onCleanup(() => observer.disconnect());
+}, { flush: 'post' });
 
 function moveSelection(direction: 1 | -1) {
   select(selectedIndex.value + direction);
@@ -128,16 +155,32 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <section class="cabin-choice" aria-labelledby="cabin-choice-title">
+  <section class="cabin-choice" :class="{ 'cabin-choice--with-cabins': cabins.length }" aria-labelledby="cabin-choice-title">
     <div class="cabin-choice__intro">
       <div>
         <p class="section-kicker"><span aria-hidden="true">+</span> Выбор пространства</p>
-        <h2 id="cabin-choice-title">Домики, в которых<br /><em>слышно себя.</em></h2>
+        <h2 id="cabin-choice-title">
+          <span class="cabin-choice__title">Домики, в которых<br /><em>слышно себя.</em></span>
+          <span v-if="cabins.length" class="cabin-choice__mobile-title section-kicker"><span aria-hidden="true">+</span> Выбор пространства</span>
+        </h2>
       </div>
       <p class="cabin-choice__lead">Выберите свой ритм отдыха.<br /><span>Каждый дом — отдельный сценарий тишины.</span></p>
+      <p v-if="cabins.length" class="cabin-choice__mobile-index">{{ selectionCount }}</p>
     </div>
 
     <div v-if="cabins.length" class="cabin-choice__layout">
+      <ol ref="mobileList" class="cabin-choice__mobile-list" role="list" aria-label="Выбор домика">
+        <li v-for="(cabin, index) in cabins" :key="cabin.slug">
+          <button
+            type="button"
+            class="cabin-choice__mobile-option"
+            :aria-pressed="index === selectedIndex"
+            @click="select(index)"
+          >
+            {{ cabin.name }}
+          </button>
+        </li>
+      </ol>
       <div
         ref="wheelElement"
         class="cabin-wheel"
@@ -175,17 +218,23 @@ function onKeydown(event: KeyboardEvent) {
             </button>
           </li>
         </ol>
-        <p class="cabin-wheel__index">{{ String(selectedIndex + 1).padStart(2, '0') }} / {{ String(cabins.length).padStart(2, '0') }}</p>
+        <p class="cabin-wheel__index">{{ selectionCount }}</p>
       </div>
 
-      <article v-if="selectedCabin" :key="selectedCabin.slug" class="cabin-choice__detail" aria-live="polite" aria-atomic="true">
+      <article v-if="selectedCabin" class="cabin-choice__detail" aria-live="polite" aria-atomic="true">
         <div class="cabin-choice__media">
-          <span class="media-label">{{ selectedCabin.cover?.asset_key || `cabin-${selectedCabin.slug}-cover` }}</span>
+          <CabinPhoto
+            :file-path="coverPath"
+            :alt="selectedCabin.cover?.alt || selectedCabin.name"
+            @unavailable="failedCoverPaths.add($event)"
+          >
+            <span class="media-label">{{ selectedCabin.cover?.asset_key || `cabin-${selectedCabin.slug}-cover` }}</span>
+          </CabinPhoto>
           <span class="media-corner media-corner--top"></span>
           <span class="media-corner media-corner--bottom"></span>
           <span class="media-mark">ТИШЬ / 04.{{ String(selectedIndex + 1).padStart(2, '0') }}</span>
         </div>
-        <div class="cabin-choice__detail-content">
+        <div :key="selectedCabin.slug" class="cabin-choice__detail-content">
           <div class="cabin-choice__meta"><span>{{ selectedCabin.cabin_type.name }}</span><span>{{ String(selectedIndex + 1).padStart(2, '0') }} — {{ String(cabins.length).padStart(2, '0') }}</span></div>
           <h3>{{ selectedCabin.name }}</h3>
           <p>{{ selectedCabin.short_description || 'Пространство для спокойного отдыха у леса и воды.' }}</p>
@@ -238,9 +287,12 @@ function onKeydown(event: KeyboardEvent) {
 .cabin-wheel__arrow { color: var(--color-forest); font-size: 1.3rem; opacity: 0; transform: translateX(-.3rem); transition: opacity 420ms cubic-bezier(.22,1,.36,1), transform 420ms cubic-bezier(.22,1,.36,1); }
 .cabin-wheel__option[aria-pressed='true'] .cabin-wheel__arrow { opacity: 1; transform: translateX(0); }
 .cabin-wheel__index { position: absolute; left: var(--wheel-label-start); bottom: 2.2rem; margin: 0; color: var(--color-muted); font-size: .7rem; }
-.cabin-choice__detail { min-width: 0; padding: 2.25rem clamp(1.5rem, 4vw, 4rem); animation: cabin-enter 360ms cubic-bezier(.22,1,.36,1) both; }
+.cabin-choice__detail { min-width: 0; padding: 2.25rem clamp(1.5rem, 4vw, 4rem); }
+.cabin-choice__detail-content { animation: cabin-enter 360ms cubic-bezier(.22,1,.36,1) both; }
 .cabin-choice__media { position: relative; isolation: isolate; pointer-events: none; display: grid; place-items: center; min-height: 17rem; margin-bottom: 2rem; overflow: hidden; border: 1px solid var(--color-border); background: var(--color-paper); color: var(--color-forest); }
 .cabin-choice__media::before { content: ''; width: 45%; aspect-ratio: 3 / 4; border: 1px solid color-mix(in srgb, var(--color-forest) 48%, transparent); background: linear-gradient(145deg, color-mix(in srgb, var(--color-forest) 22%, transparent), color-mix(in srgb, var(--color-surface) 78%, transparent)); clip-path: polygon(50% 0, 100% 27%, 100% 100%, 0 100%, 0 27%); }
+.cabin-choice__media:has(.cabin-photo--loaded) { background: var(--color-surface); }
+.cabin-choice__media:has(.cabin-photo--loaded)::before { visibility: hidden; }
 .media-label { position: absolute; top: 1rem; left: 1rem; max-width: 70%; color: var(--color-muted); font-size: .6rem; letter-spacing: .06em; overflow-wrap: anywhere; }
 .media-corner { position: absolute; width: 1.1rem; height: 1.1rem; border-color: var(--color-forest); }
 .media-corner--top { top: 1rem; right: 1rem; border-top: 1px solid; border-right: 1px solid; }
@@ -266,8 +318,90 @@ function onKeydown(event: KeyboardEvent) {
 .cabin-choice__empty h3 { margin: 0 0 .5rem; font-size: clamp(1.4rem, 3vw, 2.4rem); letter-spacing: -.06em; }
 .cabin-choice__empty p { margin: 0; color: var(--color-muted); font-size: .85rem; }
 @keyframes cabin-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .cabin-wheel__dial, .cabin-wheel__option, .cabin-choice__detail { transition: none; animation: none; } .cabin-wheel__option[aria-pressed='true'] { transform: scale(1); } .cabin-wheel__arrow { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cabin-wheel__dial, .cabin-wheel__option, .cabin-choice__detail-content { transition: none; animation: none; } .cabin-wheel__option[aria-pressed='true'] { transform: scale(1); } .cabin-wheel__arrow { transform: none; } }
 @media (max-width: 68.99rem) { .cabin-choice__layout { grid-template-columns: minmax(0, 1fr) minmax(19rem, .9fr); } .cabin-wheel { --wheel-size: 36rem; --wheel-edge: 10rem; --wheel-label-start: 9rem; } }
-@media (max-width: 43.99rem) { .cabin-choice { padding-inline: var(--gutter); } .cabin-choice__intro { display: block; } .cabin-choice__lead { margin-top: 1.5rem; } .cabin-choice__layout { display: block; min-height: 0; border-block: 0; } .cabin-wheel { min-height: 25rem; border: 1px solid var(--color-border); --wheel-size: 31rem; --wheel-edge: 5.5rem; --wheel-label-start: 6.5rem; } .cabin-wheel__options { gap: .6rem; } .cabin-wheel__option[aria-pressed='true'] { transform: scale(1.35); } .cabin-wheel__hint { bottom: 3rem; } .cabin-wheel__index { bottom: 1.4rem; } .cabin-choice__detail { padding: 2rem 0 0; } .cabin-choice__media { min-height: 14rem; } .cabin-choice__empty { grid-template-columns: auto 1fr; } .cabin-choice__empty .cabin-choice__button { grid-column: 1 / -1; width: max-content; } }
-@media (prefers-reduced-motion: reduce) { .cabin-wheel__option[aria-pressed='true'] { transform: scale(1); } }
+.cabin-choice__mobile-title, .cabin-choice__mobile-index,
+.cabin-choice__mobile-list { display: none; }
+
+@media (width < 768px) {
+  .cabin-choice { overflow: visible; }
+  .cabin-choice__intro { display: block; }
+  .cabin-choice__lead { margin-top: 1.5rem; }
+  .cabin-choice__empty { grid-template-columns: auto minmax(0, 1fr); }
+  .cabin-choice--with-cabins { padding-block: 3rem; }
+  .cabin-choice--with-cabins .cabin-choice__intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-bottom: .75rem;
+  }
+  .cabin-choice--with-cabins .cabin-choice__intro h2 { font-size: 1rem; line-height: 1.5; }
+  .cabin-choice__mobile-title { display: block; margin: 0; }
+  .cabin-choice--with-cabins p.section-kicker, .cabin-choice--with-cabins .cabin-choice__title,
+  .cabin-choice--with-cabins .cabin-choice__lead, .cabin-wheel,
+  .cabin-choice__meta, .media-label, .media-mark { display: none; }
+  .cabin-choice__mobile-index {
+    display: block;
+    margin: 0;
+    color: var(--color-forest);
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .cabin-choice__layout { display: block; min-height: 0; border-block: 0; }
+  .cabin-choice__mobile-list {
+    display: flex;
+    gap: .5rem;
+    margin: 0;
+    padding: 0 0 .5rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-muted) var(--color-surface);
+    list-style: none;
+  }
+  .cabin-choice__mobile-list li {
+    display: flex;
+    flex: 0 0 clamp(6.5rem, 36%, 9rem);
+    min-width: 0;
+  }
+  .cabin-choice__mobile-option {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-paper);
+    color: var(--color-forest);
+    font-size: .875rem;
+    line-height: 1.25;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .cabin-choice__mobile-option[aria-pressed='true'] {
+    border-color: var(--color-forest);
+    background: var(--color-forest);
+    color: var(--color-light);
+  }
+  .cabin-choice__mobile-option:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+  .cabin-choice__detail { padding: 1rem 0 0; overflow-wrap: anywhere; }
+  .cabin-choice__media {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    margin-bottom: 1.25rem;
+    overflow: visible;
+  }
+  .cabin-choice__media { --cabin-photo-fit: contain; }
+  .cabin-choice__detail h3 { margin: 0 0 .5rem; line-height: 1.4; }
+  .cabin-choice__detail-content > p { margin: 0; font-size: 1rem; line-height: 1.5; }
+  .cabin-choice__facts { flex-wrap: wrap; margin-block: 1.25rem 1rem; padding-block: .75rem; }
+  .cabin-choice__amenities { margin-bottom: 1rem; }
+  .cabin-choice__price-row { flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; padding-top: .75rem; }
+  .cabin-choice__button { max-width: 100%; margin-top: 1rem; }
+  .cabin-choice__button:focus-visible { outline: 2px solid var(--color-forest); outline-offset: 3px; }
+}
 </style>

@@ -5,11 +5,13 @@
 попадают в пропсы; CabinImage публикации не имеет и передаётся целиком.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
 from django.urls import reverse
 
+from tish.demo_data import CAMPFIRE_KEY, CAMPFIRE_PHOTO, PHOTO_ALTS
 from tish.models import (
     Amenity,
     Cabin,
@@ -53,6 +55,7 @@ class ServiceData:
     price_type: str  # fixed | per_person | per_hour | free
     image_key: str
     image_path: str
+    image_alt: str = ''
 
 
 @dataclass(frozen=True)
@@ -107,6 +110,7 @@ class ScenarioListData:
     image_path: str
     cabins: list[CabinCardData]
     services: list[ServiceData]
+    image_alt: str = ''
 
 
 @dataclass(frozen=True)
@@ -142,6 +146,8 @@ class TerritoryPointData:
     asset_key: str
     cabin: TerritoryCabinData | None
     service: TerritoryServiceData | None
+    image_path: str = ''
+    image_alt: str = ''
 
 
 @dataclass(frozen=True)
@@ -205,6 +211,7 @@ def serialize_service(service: Service) -> ServiceData:
         price_type=service.price_type,
         image_key=service.image_key,
         image_path=service.image_path,
+        image_alt=PHOTO_ALTS.get(service.image_path, ''),
     )
 
 
@@ -236,16 +243,48 @@ def serialize_scenario_list(scenario: StayScenario) -> ScenarioListData:
         image_path=scenario.image_path,
         cabins=[serialize_cabin_card(cabin) for cabin in scenario.cabins.all()],
         services=[serialize_service(s) for s in scenario.services.all()],
+        image_alt=PHOTO_ALTS.get(scenario.image_path, ''),
     )
 
 
-def serialize_territory_point(point: TerritoryPoint) -> TerritoryPointData:
+def serialize_territory_point(
+    point: TerritoryPoint, *, covers_by_cabin_id: Mapping[int, ImageData | None] | None = None,
+) -> TerritoryPointData:
     """Точка территории: связанные домик/услуга включаются только при публикации.
 
     Координаты сериализуются float (0–100) — это не деньги, точность 2 знака.
     """
+    cabin_data = None
+    service_data = None
+    image_path = ''
+    image_alt = ''
+
     cabin = point.cabin
     service = point.service
+    if cabin is not None and cabin.is_published and cabin.cabin_type.is_published:
+        cabin_data = TerritoryCabinData(
+            slug=cabin.slug,
+            name=cabin.name,
+            url=reverse('cabin_detail', kwargs={'slug': cabin.slug}),
+        )
+        cover = _cover(cabin) if covers_by_cabin_id is None else covers_by_cabin_id.get(cabin.pk)
+        if cover:
+            image_path = cover.file_path
+            image_alt = cover.alt if image_path else ''
+    if service is not None and service.is_published:
+        service_data = TerritoryServiceData(
+            slug=service.slug,
+            name=service.name,
+            price=_price(service.price),
+            price_type=service.price_type,
+        )
+        if point.point_type == 'sauna':
+            image_path = service.image_path
+            image_alt = PHOTO_ALTS.get(image_path, point.name if image_path else '')
+    if point.point_type == 'campfire' and point.asset_key == CAMPFIRE_KEY:
+        image_path = CAMPFIRE_PHOTO
+        image_alt = PHOTO_ALTS[image_path]
+
     return TerritoryPointData(
         id=point.pk,
         slug=point.slug,
@@ -255,25 +294,10 @@ def serialize_territory_point(point: TerritoryPoint) -> TerritoryPointData:
         x_percent=float(point.x_percent),
         y_percent=float(point.y_percent),
         asset_key=point.asset_key,
-        cabin=(
-            TerritoryCabinData(
-                slug=cabin.slug,
-                name=cabin.name,
-                url=reverse('cabin_detail', kwargs={'slug': cabin.slug}),
-            )
-            if cabin is not None and cabin.is_published and cabin.cabin_type.is_published
-            else None
-        ),
-        service=(
-            TerritoryServiceData(
-                slug=service.slug,
-                name=service.name,
-                price=_price(service.price),
-                price_type=service.price_type,
-            )
-            if service is not None and service.is_published
-            else None
-        ),
+        cabin=cabin_data,
+        service=service_data,
+        image_path=image_path,
+        image_alt=image_alt,
     )
 
 

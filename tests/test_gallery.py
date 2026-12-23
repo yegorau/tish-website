@@ -65,7 +65,13 @@ def test_seed_gallery_is_idempotent_and_preserves_edits(client):
         'gallery-architecture', 'gallery-interior', 'gallery-forest', 'gallery-lake', 'gallery-evening',
     ]
     assert [image.layout_variant for image in images] == ['wide', 'portrait', 'portrait', 'wide', 'standard']
-    assert all(not image.image_path for image in images)
+    assert [image.image_path for image in images] == [
+        '/static/images/about/about-architecture-main.png',
+        '/static/images/gallery/gallery-interior-panorama.png',
+        '/static/images/hero/hero-scene-02-forest.webp',
+        '/static/images/hero/hero-scene-03-lake.webp',
+        '/static/images/gallery/gallery-evening-aframe.png',
+    ]
 
     edited = images[0]
     edited.title = 'Другой заголовок'

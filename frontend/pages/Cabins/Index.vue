@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import SiteFooter from '../../components/layout/site-footer.vue';
 import SiteHeader from '../../components/layout/site-header.vue';
 import UiContainer from '../../components/ui/ui-container.vue';
+import CabinPhoto from '../../components/cabins/cabin-photo.vue';
 import CabinWheel from '../../components/cabins/cabin-wheel.vue';
 import type { CabinCardData } from '../../types/cabins';
 
@@ -62,7 +63,12 @@ function formatPrice(price: string | null) {
         </form>
         <div v-if="filteredCabins.length" class="catalog-grid">
           <article v-for="cabin in filteredCabins" :key="cabin.slug" v-reveal class="cabin-card">
-            <Link class="cabin-card__media" :href="cabin.url"><span>{{ cabin.cover?.asset_key || `cabin-${cabin.slug}-cover` }}</span><b aria-hidden="true">↗</b></Link>
+            <Link class="cabin-card__media" :href="cabin.url" :aria-label="`Подробнее о домике «${cabin.name}»`">
+              <CabinPhoto :file-path="cabin.cover?.file_path" :alt="cabin.cover?.alt || cabin.name">
+                <span>{{ cabin.cover?.asset_key || `cabin-${cabin.slug}-cover` }}</span>
+              </CabinPhoto>
+              <b aria-hidden="true">↗</b>
+            </Link>
             <div class="cabin-card__body"><div class="cabin-card__meta"><span>{{ cabin.cabin_type.name }}</span><span>ТИШЬ / {{ cabin.max_guests }}</span></div><h3><Link :href="cabin.url">{{ cabin.name }}</Link></h3><p>{{ cabin.short_description }}</p><dl><div><dt>Гостей</dt><dd>до {{ cabin.max_guests }}</dd></div><div><dt>Площадь</dt><dd>{{ cabin.area_sqm ? `${cabin.area_sqm} м²` : '—' }}</dd></div></dl><ul><li v-for="amenity in cabin.amenities.slice(0, 3)" :key="amenity.slug">{{ amenity.name }}</li></ul><div class="cabin-card__price"><span>{{ formatPrice(cabin.price_from) }}</span><small v-if="cabin.price_is_demo">цена демо</small></div></div>
           </article>
         </div>
@@ -91,6 +97,8 @@ select { width: 100%; min-height: 2.8rem; padding: .5rem .7rem; border: 1px soli
 .cabin-card { background: var(--color-paper); } .cabin-card__media { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; border-bottom: 1px solid var(--color-border); color: var(--color-forest); background: linear-gradient(135deg, var(--color-surface), var(--color-paper)); text-decoration: none; }
 .cabin-card__media::before { content: ''; width: 32%; aspect-ratio: 3 / 4; border: 1px solid color-mix(in srgb, var(--color-forest) 48%, transparent); background: color-mix(in srgb, var(--color-forest) 16%, transparent); clip-path: polygon(50% 0, 100% 27%, 100% 100%, 0 100%, 0 27%); }
 .cabin-card__media span { position: absolute; top: 1rem; left: 1rem; max-width: 70%; color: var(--color-muted); font-size: .6rem; overflow-wrap: anywhere; } .cabin-card__media b { position: absolute; right: 1rem; bottom: 1rem; font-size: 1.4rem; font-weight: 400; }
+.cabin-card__media:has(.cabin-photo--loaded)::before { visibility: hidden; }
+.cabin-card__media:has(.cabin-photo--loaded) b { padding-inline: .35rem; background: var(--color-paper); }
 .cabin-card__body { padding: 1.5rem clamp(1.2rem, 3vw, 2.5rem) 2rem; } .cabin-card__meta { display: flex; justify-content: space-between; color: var(--color-muted); font-size: .65rem; letter-spacing: .06em; text-transform: uppercase; } .cabin-card h3 { margin: 1.3rem 0 .6rem; font-size: clamp(1.5rem, 3vw, 2.4rem); letter-spacing: -.06em; line-height: 1; } .cabin-card h3 a { color: inherit; text-decoration: none; } .cabin-card__body > p { min-height: 3.2rem; margin: 0; color: var(--color-muted); font-size: .82rem; line-height: 1.7; }
 .cabin-card dl { display: flex; gap: 2rem; margin: 1.5rem 0; padding-block: 1rem; border-block: 1px solid var(--color-border); } .cabin-card dl div { display: grid; gap: .2rem; } dt { color: var(--color-muted); font-size: .65rem; } dd { margin: 0; font-size: .85rem; } .cabin-card ul { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 1.6rem; padding: 0; list-style: none; color: var(--color-forest); font-size: .68rem; } .cabin-card li::before { content: '·'; margin-right: .4rem; } .cabin-card__price { display: flex; justify-content: space-between; align-items: end; padding-top: 1rem; border-top: 1px solid var(--color-border); font-size: 1.2rem; } .cabin-card__price small { color: var(--color-muted); font-size: .62rem; } .catalog-empty { margin-top: 3rem; padding: 4rem 2rem; border-block: 1px solid var(--color-border); text-align: center; } .catalog-empty strong { font-size: 1.5rem; } .catalog-empty p { color: var(--color-muted); }
 @media (max-width: 43.99rem) { .catalog-heading { display: block; } .catalog-heading > p { margin-top: 1.8rem; } .catalog-list__top { align-items: start; } .catalog-filters { grid-template-columns: 1fr 1fr; } .catalog-grid { grid-template-columns: 1fr; } }

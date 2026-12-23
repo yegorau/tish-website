@@ -153,6 +153,7 @@ def test_index_point_fields(client, cabin_point):
     assert data['x_percent'] == 18.0
     assert data['y_percent'] == 30.0
     assert data['asset_key'] == ''
+    assert data['image_path'] == data['image_alt'] == ''
     assert data['cabin'] == {
         'slug': 'a-frame',
         'name': 'А-фрейм',
@@ -184,13 +185,16 @@ def test_index_point_hides_unpublished_cabin(client, cabin_point, cabin):
     cabin.save()
     data = index_props(client)['territory_points'][0]
     assert data['cabin'] is None
+    assert data['image_path'] == data['image_alt'] == ''
 
 
 def test_index_point_hides_unpublished_service(client, sauna_point, service):
+    service.image_path = '/media/sauna.png'
     service.is_published = False
     service.save()
     data = index_props(client)['territory_points'][0]
     assert data['service'] is None
+    assert data['image_path'] == data['image_alt'] == ''
 
 
 def test_index_points_sorted_by_sort_order(client, db):
@@ -237,11 +241,18 @@ def test_index_receives_seeded_territory_points(db, client):
         assert point['cabin']['slug'] == slug
         assert point['cabin']['url'] == f'/cabins/{slug}/'
         assert point['service'] is None
+        assert point['image_path'] == f'/static/images/cabins/cabin-{slug}-cover.png'
+        assert point['image_alt']
     sauna = by_slug['sauna']
     assert sauna['point_type'] == 'sauna'
     assert sauna['service'] is not None
     assert sauna['service']['slug'] == 'banya'
     assert sauna['cabin'] is None
+    assert sauna['image_path'] == '/static/images/services/service-banya.png'
+    assert sauna['image_alt']
+    assert by_slug['campfire']['image_path'] == '/static/images/atmosphere/atmosphere-campfire.png'
+    assert by_slug['campfire']['image_alt']
+    assert by_slug['parking']['image_path'] == by_slug['pier']['image_path'] == ''
     for slug in ['campfire', 'parking', 'pier']:
         assert by_slug[slug]['point_type'] == slug
         assert by_slug[slug]['cabin'] is None
@@ -261,6 +272,7 @@ def test_seeded_points_survive_unpublished_cabin(db, client):
     assert len(points) == 10
     point = next(p for p in points if p['slug'] == 'a-frame')
     assert point['cabin'] is None
+    assert point['image_path'] == point['image_alt'] == ''
 
 
 # ---------- Сериализация (unit) ----------

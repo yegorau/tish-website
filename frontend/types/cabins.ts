@@ -25,6 +25,7 @@ export interface ServiceData {
   price_type: string;
   image_key: string;
   image_path: string;
+  image_alt?: string;
 }
 
 export interface ScenarioData {
@@ -52,6 +53,7 @@ export interface CabinCardData {
 
 export interface ScenarioListData extends ScenarioData {
   id: number;
+  image_alt?: string;
   cabins: CabinCardData[];
   services: ServiceData[];
 }

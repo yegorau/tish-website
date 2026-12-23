@@ -208,6 +208,7 @@ def test_cabin_detail_component_and_props(
             'price_type': 'fixed',
             'image_key': '',
             'image_path': '',
+            'image_alt': '',
         }
     ]
     assert data['scenarios'] == [

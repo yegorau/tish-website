@@ -101,6 +101,7 @@ def test_index_scenario_related_services(client, scenario):
             'price_type': 'fixed',
             'image_key': '',
             'image_path': '',
+            'image_alt': '',
         }
     ]
 
@@ -156,12 +157,18 @@ def test_index_receives_seeded_scenarios(db, client):
     assert StayScenario.objects.published().count() == 4
     slugs = [s['slug'] for s in scenarios]
     assert slugs == ['for-two', 'family-weekend', 'company', 'quiet-day']
+    assert [s['image_path'] for s in scenarios] == [
+        '/static/images/cabins/cabin-lake-house-cover.png',
+        '/static/images/cabins/cabin-family-lodge-cover.png',
+        '/static/images/atmosphere/atmosphere-campfire.png',
+        '/static/images/hero/hero-scene-02-forest.webp',
+    ]
     for scenario in scenarios:
         assert scenario['id'] > 0
         assert scenario['name']
         assert scenario['short_description']
-        assert scenario['image_key'] == ''
-        assert scenario['image_path'] == ''
+        assert scenario['image_key']
+        assert scenario['image_alt']
         assert scenario['cabins'], f"{scenario['slug']}: нет связанных домиков"
         assert scenario['services'], f"{scenario['slug']}: нет связанных услуг"
         for cabin in scenario['cabins']:

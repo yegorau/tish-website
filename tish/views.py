@@ -91,7 +91,12 @@ def index(request: HttpRequest) -> HttpResponse:
         [] if SiteSettings.objects.filter(key=SiteSettings.KEY, enable_faq=False).exists()
         else [asdict(serialize_faq_item(item)) for item in FAQItem.objects.published()]
     )
-    cabin_cards = [asdict(serialize_cabin_card(cabin)) for cabin in cabins]
+    cabin_cards = []
+    covers_by_cabin_id = {}
+    for cabin in cabins:
+        card = serialize_cabin_card(cabin)
+        cabin_cards.append(asdict(card))
+        covers_by_cabin_id[cabin.pk] = card.cover
     requested_cabin = request.GET.get('cabin', '')
     booking_cabin = requested_cabin if any(card['slug'] == requested_cabin for card in cabin_cards) else ''
     booking_result = request.session.pop(BOOKING_RESULT_KEY, {})
@@ -104,7 +109,8 @@ def index(request: HttpRequest) -> HttpResponse:
             'scenarios': [asdict(serialize_scenario_list(s)) for s in scenarios],
             'services': [asdict(serialize_service(s)) for s in services],
             'territory_points': [
-                asdict(serialize_territory_point(p)) for p in territory_points
+                asdict(serialize_territory_point(point, covers_by_cabin_id=covers_by_cabin_id))
+                for point in territory_points
             ],
             'gallery_images': gallery_images,
             'faq_items': faq_items,

@@ -22,9 +22,9 @@
    (тип JSON `string` или `null`, когда цена не задана). Это намеренно: не float.
    Форматирование (разделители, «₽/сутки») — задача frontend.
    `price_is_demo: true` означает тестовую цену — показывать пометку «цена демо».
-5. **Пути изображений:** `file_path` / `image_path` — зарезервированные пути из
-   `ASSET_MANIFEST.md` (файлы появятся после поставки медиа). Сейчас строки
-   могут указывать на несуществующие файлы — frontend должен иметь CSS/SVG-заглушку.
+5. **Пути изображений:** `file_path` / `image_path` указывают на слоты из `ASSET_MANIFEST.md`.
+   Обложки `CabinImage` используют публичные пути сайта, например `/static/images/cabins/cabin-a-frame-cover.png`.
+   Для обложки путь без начального `/` также читается от корня сайта. Пустой путь и ошибка загрузки показывают медиазаглушку.
 6. **Сортировка:** домики, удобства, услуги, сценарии — по `sort_order, id`
    (умолчание моделей); изображения — по `sort_order, id`, обложка — `is_cover=true`.
 7. **URL:** маршруты именованные — `cabins` (`/cabins/`), `cabin_detail`
@@ -183,7 +183,7 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 | Поле | Тип JSON | Источник | Примечание |
 |---|---|---|---|
 | `asset_key` | string | `CabinImage.asset_key` | уникальный ключ ассета |
-| `file_path` | string | `CabinImage.file_path` | зарезервированный путь, файл может отсутствовать |
+| `file_path` | string | `CabinImage.file_path` | публичный путь на сайте либо зарезервированный путь неподключённого слота |
 | `alt` | string | `CabinImage.alt` | может быть `""` |
 | `category` | string | `CabinImage.category` | `exterior`, `interior`, `territory`, `evening` |
 | `is_cover` | boolean | `CabinImage.is_cover` | ровно одна обложка на домик |
@@ -199,6 +199,7 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 | `price_type` | string | `Service.price_type` | `fixed`, `per_person`, `per_hour`, `free` |
 | `image_key` | string | `Service.image_key` | может быть `""` |
 | `image_path` | string | `Service.image_path` | может быть `""` |
+| `image_alt` | string | описание подключённого демофайла | `""`, если описание для пути не задано |
 
 ### ScenarioData (сценарии отдыха на странице домика)
 
@@ -225,11 +226,11 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 | `description` | string | `StayScenario.description` | может быть `""` |
 | `image_key` | string | `StayScenario.image_key` | может быть `""` — использовать заглушку |
 | `image_path` | string | `StayScenario.image_path` | может быть `""` |
+| `image_alt` | string | описание подключённого демофайла | `""`, если описание для пути не задано |
 | `cabins` | CabinCardData[] | `StayScenario.cabins` | **только опубликованные**, по `sort_order, id` |
 | `services` | ServiceData[] | `StayScenario.services` | **только опубликованные**, по `sort_order, id` |
 
-В демоданных `image_key` / `image_path` сценариев пустые — медиаслоты
-появятся после поставки изображений (см. `ASSET_MANIFEST.md`).
+Демосценарии используют общие публичные пути обложек домов, кадра Hero и костровой зоны (см. `ASSET_MANIFEST.md`).
 
 ### TerritoryPointData (точки карты территории на главной, этап 6.1)
 
@@ -245,7 +246,9 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 | `short_description` | string | `TerritoryPoint.short_description` | может быть `""` |
 | `x_percent` | number | `TerritoryPoint.x_percent` | 0–100, горизонтальная позиция на схеме |
 | `y_percent` | number | `TerritoryPoint.y_percent` | 0–100, вертикальная позиция на схеме |
-| `asset_key` | string | `TerritoryPoint.asset_key` | ключ будущего изображения; может быть `""` — заглушка |
+| `asset_key` | string | `TerritoryPoint.asset_key` | ключ ассета или заглушки; может быть `""` |
+| `image_path` | string | обложка опубликованного домика, фото опубликованной услуги для бани или ассет костровой зоны по `asset_key` | `""` — заглушка |
+| `image_alt` | string | alt обложки, фото услуги или известного ассета | `""`, если описания нет |
 | `cabin` | TerritoryCabinData \| null | `TerritoryPoint.cabin` | `null`, если связи нет или домик не опубликован |
 | `service` | TerritoryServiceData \| null | `TerritoryPoint.service` | `null`, если связи нет или услуга не опубликована |
 
@@ -271,6 +274,9 @@ Inertia `useForm` отправляет `multipart/form-data` с `X-CSRFToken`. D
 `point_type="sauna"` требует связи с услугой и запрещает домик;
 остальные типы не связываются ни с чем. Координаты ограничены диапазоном
 0–100 (`MinValueValidator`/`MaxValueValidator`, проверяются и в Admin).
+`image_path` и `image_alt` добавлены без изменения модели и прежних полей.
+Ключ `atmosphere-campfire` разрешается только для точки типа `campfire`.
+Пустой или недоступный путь сохраняет заглушку; парковка и причал фото не получают.
 
 ### GalleryImageData (кадры галереи на главной, этап 7)
 

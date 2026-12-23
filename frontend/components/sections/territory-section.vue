@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import CabinPhoto from '../cabins/cabin-photo.vue';
 import UiContainer from '../ui/ui-container.vue';
 import UiLink from '../ui/ui-link.vue';
 import UiMediaPlaceholder from '../ui/ui-media-placeholder.vue';
@@ -129,12 +130,14 @@ function formatPrice({ price, price_type }: TerritoryServiceData) {
                 <p v-if="selectedPoint.short_description" class="territory__description">{{ selectedPoint.short_description }}</p>
               </div>
 
-              <UiMediaPlaceholder
+              <div
                 class="territory__media"
                 :data-asset-key="selectedPoint.asset_key || pointTypes[selectedPoint.point_type].asset"
-                :label="`Фото · ${selectedPoint.name}`"
-                aria-hidden="true"
-              />
+              >
+                <CabinPhoto :file-path="selectedPoint.image_path" :alt="selectedPoint.image_alt ?? ''">
+                  <UiMediaPlaceholder :label="`Фото · ${selectedPoint.name}`" aria-hidden="true" />
+                </CabinPhoto>
+              </div>
 
               <UiLink v-if="selectedPoint.cabin" inertia :href="selectedPoint.cabin.url" :aria-label="`Подробнее: ${selectedPoint.cabin.name}`">Подробнее</UiLink>
               <dl v-if="selectedPoint.service" class="territory__service">
@@ -340,7 +343,21 @@ function formatPrice({ price, price_type }: TerritoryServiceData) {
 }
 
 .territory__description { margin-block-start: var(--space-3); }
-.territory__media { inline-size: 100%; }
+.territory__media {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.territory__media :deep(.media-placeholder) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.territory__media :deep(.media-placeholder__frame) { aspect-ratio: auto; }
 
 .territory__service {
   display: flex;

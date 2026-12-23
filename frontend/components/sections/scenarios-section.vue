@@ -80,7 +80,7 @@ function formatPrice({ price, price_type }: ServiceData) {
                 <img
                   v-if="activeScenario.image_path && !failedImages.has(activeScenario.image_path)"
                   :src="activeScenario.image_path"
-                  alt=""
+                  :alt="activeScenario.image_alt ?? ''"
                   loading="lazy"
                   decoding="async"
                   :data-asset-key="activeScenario.image_key || undefined"

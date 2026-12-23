@@ -5,9 +5,40 @@
 ключам (slug / asset_key / key) и не создаёт дубликаты.
 """
 
+ABOUT_PHOTO = '/static/images/about/about-architecture-main.png'
+CAMPFIRE_KEY = 'atmosphere-campfire'
+CAMPFIRE_PHOTO = f'/static/images/atmosphere/{CAMPFIRE_KEY}.png'
+INTERIOR_PHOTO = '/static/images/gallery/gallery-interior-panorama.png'
+FOREST_PHOTO = '/static/images/hero/hero-scene-02-forest.webp'
+LAKE_PHOTO = '/static/images/hero/hero-scene-03-lake.webp'
+
+SERVICE_PHOTOS = {
+    'banya': ('service-banya', '/static/images/services/service-banya.png'),
+    'chan': ('service-chan', '/static/images/services/service-chan.png'),
+    'breakfast': ('service-breakfast', '/static/images/services/service-breakfast.png'),
+    'campfire-set': ('service-campfire-set', CAMPFIRE_PHOTO),
+    'late-checkout': ('service-late-checkout', INTERIOR_PHOTO),
+}
+
+LEGACY_SERVICE_PLACEHOLDERS = {
+    'banya': ('spa-cover', 'media/assets/services/spa-cover.webp'),
+    'breakfast': ('service-breakfast', 'media/assets/services/breakfast.webp'),
+}
+
+SCENARIO_COVER_CABINS = {
+    'for-two': ('scenario-for-two', 'lake-house'),
+    'family-weekend': ('scenario-family', 'family-lodge'),
+}
+
+SCENARIO_PHOTOS = {
+    'company': ('scenario-company', CAMPFIRE_PHOTO),
+    'quiet-day': ('scenario-quiet-day', FOREST_PHOTO),
+}
+
 GALLERY_IMAGES = [
     {
         'image_key': 'gallery-architecture',
+                'image_path': ABOUT_PHOTO,
         'title': 'Дом среди сосен',
         'caption': 'Дом стоит на опушке, в нескольких шагах от леса.',
         'alt_text': 'Архитектурный дом на опушке соснового леса',
@@ -15,6 +46,7 @@ GALLERY_IMAGES = [
     },
     {
         'image_key': 'gallery-interior',
+                'image_path': INTERIOR_PHOTO,
         'title': 'Свет внутри',
         'caption': 'Утренний свет ложится на деревянные стены.',
         'alt_text': 'Деревянный интерьер домика с панорамным окном',
@@ -22,6 +54,7 @@ GALLERY_IMAGES = [
     },
     {
         'image_key': 'gallery-forest',
+                'image_path': FOREST_PHOTO,
         'title': 'Тропа к воде',
         'caption': 'По тропе между соснами можно выйти к берегу.',
         'alt_text': 'Узкая тропа между соснами по дороге к озеру',
@@ -29,6 +62,7 @@ GALLERY_IMAGES = [
     },
     {
         'image_key': 'gallery-lake',
+                'image_path': LAKE_PHOTO,
         'title': 'Озеро на рассвете',
         'caption': 'Утром над водой ещё держится туман.',
         'alt_text': 'Лесное озеро в утреннем тумане',
@@ -36,6 +70,7 @@ GALLERY_IMAGES = [
     },
     {
         'image_key': 'gallery-evening',
+                'image_path': '/static/images/gallery/gallery-evening-aframe.png',
         'title': 'Когда зажигаются окна',
         'caption': 'К вечеру терраса освещается тёплым светом из дома.',
         'alt_text': 'Домик и терраса в тёплом вечернем свете',
@@ -151,8 +186,7 @@ SERVICES = [
         'description': 'Уличная баня на дровах, веник и чай включены. Запись за сутки.',
         'price': '3500.00',
         'price_type': 'fixed',
-        'image_key': 'spa-cover',
-        'image_path': 'media/assets/services/spa-cover.webp',
+
     },
     {
         'slug': 'chan',
@@ -167,8 +201,7 @@ SERVICES = [
         'description': 'Корзина с завтраком к назначенному часу: каша, яйца, выпечка, кофе.',
         'price': '900.00',
         'price_type': 'per_person',
-        'image_key': 'service-breakfast',
-        'image_path': 'media/assets/services/breakfast.webp',
+
     },
     {
         'slug': 'rental',
@@ -177,7 +210,7 @@ SERVICES = [
         'price': '500.00',
         'price_type': 'per_hour',
         'image_key': 'service-rental',
-        'image_path': 'media/assets/services/rental.webp',
+
     },
     {
         'slug': 'campfire-set',
@@ -375,8 +408,8 @@ CABIN_IMAGES = [
     {
         'cabin': 'a-frame',
         'asset_key': 'cabin-a-frame-cover',
-        'file_path': 'media/assets/cabins/a-frame/cover.webp',
-        'alt': 'Домик А-фрейм среди деревьев',
+        'file_path': '/static/images/cabins/cabin-a-frame-cover.png',
+        'alt': 'Экстерьер домика «А-фрейм»',
         'category': 'exterior',
         'is_cover': True,
     },
@@ -391,41 +424,50 @@ CABIN_IMAGES = [
     {
         'cabin': 'barnhouse',
         'asset_key': 'cabin-barnhouse-cover',
-        'file_path': 'media/assets/cabins/barnhouse/cover.webp',
-        'alt': 'Домик барнхаус',
+        'file_path': '/static/images/cabins/cabin-barnhouse-cover.png',
+        'alt': 'Экстерьер домика «Барнхаус»',
         'category': 'exterior',
         'is_cover': True,
     },
     {
         'cabin': 'panorama',
         'asset_key': 'cabin-panorama-cover',
-        'file_path': 'media/assets/cabins/panorama/cover.webp',
-        'alt': 'Дом с панорамными окнами',
+        'file_path': '/static/images/cabins/cabin-panorama-cover.png',
+        'alt': 'Экстерьер домика «Панорама»',
         'category': 'exterior',
         'is_cover': True,
     },
     {
         'cabin': 'family-lodge',
         'asset_key': 'cabin-family-lodge-cover',
-        'file_path': 'media/assets/cabins/family-lodge/cover.webp',
-        'alt': 'Семейный лодж',
+        'file_path': '/static/images/cabins/cabin-family-lodge-cover.png',
+        'alt': 'Экстерьер домика «Семейный лодж»',
         'category': 'exterior',
         'is_cover': True,
     },
     {
         'cabin': 'forest-cube',
         'asset_key': 'cabin-forest-cube-cover',
-        'file_path': 'media/assets/cabins/forest-cube/cover.webp',
-        'alt': 'Лесной куб — компактный домик',
+        'file_path': '/static/images/cabins/cabin-forest-cube-cover.png',
+        'alt': 'Экстерьер домика «Лесной куб»',
         'category': 'exterior',
         'is_cover': True,
     },
     {
         'cabin': 'lake-house',
         'asset_key': 'cabin-lake-house-cover',
-        'file_path': 'media/assets/cabins/lake-house/cover.webp',
-        'alt': 'Дом у озера',
+        'file_path': '/static/images/cabins/cabin-lake-house-cover.png',
+        'alt': 'Экстерьер домика «Дом у воды»',
         'category': 'exterior',
         'is_cover': True,
     },
 ]
+
+PHOTO_ALTS = {
+    **{item['file_path']: item['alt'] for item in CABIN_IMAGES if item['is_cover']},
+    **{item['image_path']: item['alt_text'] for item in GALLERY_IMAGES},
+    CAMPFIRE_PHOTO: 'Горящий костёр в зоне отдыха среди сосен',
+    SERVICE_PHOTOS['banya'][1]: 'Дровяная баня на территории глэмпинга',
+    SERVICE_PHOTOS['chan'][1]: 'Уличная купель-чан',
+    SERVICE_PHOTOS['breakfast'][1]: 'Завтрак у домика',
+}

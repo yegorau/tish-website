@@ -1,8 +1,11 @@
 <script setup lang="ts">
 
+import CabinPhoto from '../cabins/cabin-photo.vue';
 import UiContainer from '../ui/ui-container.vue';
 import UiMediaPlaceholder from '../ui/ui-media-placeholder.vue';
 import UiText from '../ui/ui-text.vue';
+
+const assetBase = import.meta.env.BASE_URL;
 
 interface AboutContent {
   eyebrow: string;
@@ -46,12 +49,14 @@ withDefaults(defineProps<{ content?: AboutContent }>(), {
           </ul>
         </div>
 
-        <UiMediaPlaceholder
-          id="about-architecture-main"
-          class="about__media"
-          label="about-architecture-main"
-          v-reveal="80"
-        />
+        <div id="about-architecture-main" v-reveal="80" class="about__media">
+          <CabinPhoto
+            :file-path="`${assetBase}images/about/about-architecture-main.png`"
+            alt="Архитектурный дом на опушке соснового леса"
+          >
+            <UiMediaPlaceholder label="about-architecture-main" aria-hidden="true" />
+          </CabinPhoto>
+        </div>
       </div>
     </UiContainer>
   </section>
@@ -122,8 +127,22 @@ withDefaults(defineProps<{ content?: AboutContent }>(), {
   --media-placeholder-background: color-mix(in srgb, var(--color-forest) 40%, var(--color-dark));
   --media-placeholder-ink: var(--ui-secondary);
   --media-placeholder-line: var(--ui-line);
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 16 / 9;
+  min-inline-size: 0;
+  overflow: hidden;
   border: 1px solid var(--ui-line);
+  background: var(--media-placeholder-background);
 }
+
+.about__media :deep(.media-placeholder) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.about__media :deep(.media-placeholder__frame) { aspect-ratio: auto; }
 
 @media (width >= theme(--breakpoint-tablet)) {
   .about__title {
