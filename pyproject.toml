@@ -1,6 +1,6 @@
 [project]
 name = "tish"
-version = "0.1.0"
+version = "0.1.1"
 description = "Dejavue progressive monolithic app with Django and Vue inside"
 authors = [
     { name = "Yegor", email = "yegor@tish.ru" }
@@ -18,6 +18,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "bump-my-version>=1.8.8",
     "pytest>=8.0.0",
     "pytest-django>=4.10.0",
     "pytest-xdist>=3.6.0",
