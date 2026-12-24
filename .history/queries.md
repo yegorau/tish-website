@@ -3817,3 +3817,56 @@ CMS 2 — модели, Django Admin, загрузка изображений �
 SQLite-базе и во временном MEDIA_ROOT.
 
 ---
+## 2026-12-24 19:52 — Сверка с репозиторием GitHub
+
+Сравни https://github.com/yegorau/tish-website с локальным проектом по идентичности содержимого кода.
+
+---
+## 2026-12-24 19:55 — Вопрос про git remote -v
+
+Пользователь показал вывод git remote -v (origin на gitverse.ru, github на github.com) и спросил, что это значит.
+
+---
+## 2026-12-24 20:02 — Пропавший каталог и карта на silence.vauhaus.ru
+
+Пользователь задеплоил проект на https://silence.vauhaus.ru/ — сайт открывается, но пропали каталог (/cabins/) и карта местности. Причина: entrypoint.sh запускает только migrate + collectstatic, демо-данные (seed_demo) в проде не загружены — БД пустая, секции скрыты через visible_sections.
+
+---
+## 2026-12-24 21:19 — Сверка локального HEAD с GitHub main
+
+Локальный main (b8ff7b7) совпадает с github/main. Заодно подтянулась ветка github/hotfix/release-cloud.
+
+---
+
+## 2026-12-24 — Почему сайт silence.vauhaus.ru отличается от локальной версии
+
+https://silence.vauhaus.ru/
+почему отличается от локальной версии?
+
+---
+
+## 2026-12-24 — Создание Django Data Migration для первоначального наполнения
+
+Создать отдельную Django Data Migration, чтобы после `uv run ./manage.py migrate`
+новая база автоматически получала полное демонстрационное наполнение сайта
+«ТИШЬ» (6 домиков, 6 типов, 10 удобств, 7 фото домиков, 6 услуг, 4 сценария,
+10 точек территории, 5 кадров галереи, 8 вопросов FAQ, SiteSettings,
+13 блоков PageContent). Миграция должна быть идемпотентной, использовать
+исторические модели и `schema_editor.connection.alias`, не перезаписывать
+существующие пользовательские данные, не трогать BookingRequest, не работать
+с файлами на диске, иметь безопасный reverse. Не запускать миграцию на
+рабочей базе — только создать и проверить на изолированной тестовой базе.
+Отдельные тесты миграции, обновить PROJECT_STATE.md и .history/queries.md.
+
+---
+
+## 2026-12-24 — Применение миграции 0007_seed_demo_data к рабочей базе
+
+По подтверждению владельца выполнено `uv run ./manage.py migrate` на рабочей
+базе db.sqlite3. Миграция tish.0007_seed_demo_data применена успешно,
+`migrate --check` — чисто. Контроль наполнения: 1 SiteSettings, 13 PageContent,
+6 CabinType, 6 Cabin, 10 Amenity, 7 CabinImage (6 обложек), 6 Service,
+4 StayScenario, 8 FAQItem, 10 TerritoryPoint, 5 GalleryImage, 0 BookingRequest.
+Дымовая проверка Django-клиентом: /, /cabins/, /cabins/a-frame/ — 200.
+
+---
