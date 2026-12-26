@@ -3817,6 +3817,15 @@ CMS 2 — модели, Django Admin, загрузка изображений �
 SQLite-базе и во временном MEDIA_ROOT.
 
 ---
+## 2026-12-24 04:42 — Ошибка `make release`: не найден bump-my-version
+
+ℹ Preparing release...
+error: Failed to spawn: `bump-my-version`
+  Caused by: No such file or directory (os error 2)
+make: *** [release] Error 2
+
+---
+
 ## 2026-12-24 19:52 — Сверка с репозиторием GitHub
 
 Сравни https://github.com/yegorau/tish-website с локальным проектом по идентичности содержимого кода.

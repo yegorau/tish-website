@@ -37,7 +37,7 @@ install-uv:                                         ## Install latest version of
 install-python: install-uv                          ## Setup Python virtual environment and install dependencies
 	@echo "$(INFO) Setting up Python environment..."
 	@uv python pin 3.14 >/dev/null 2>&1
-	@uv venv >/dev/null 2>&1
+	@if [ ! -d .venv ]; then uv venv >/dev/null 2>&1; fi
 	@uv sync --all-extras --dev
 	@echo "$(OK) Python environment ready"
 
@@ -223,19 +223,20 @@ build-backend: install-backend                      ## Build backend artifacts (
 .PHONY: build-docker
 build-docker:                      					## Build docker image
 	@echo "$(INFO) Building Docker image..."
-	@docker build --platform=linux/amd64 -t tish:latest .
+	@docker build --platform=linux/amd64 -t novice.cr.cloud.ru/silence:latest .
 	@echo "$(OK) Docker built"
 
 .PHONY: release-docker
 release-docker: build-docker                        ## Build docker image and push it to registry
 	@echo "$(INFO) Release Docker image..."
-	@docker push tish:latest
+	@docker push novice.cr.cloud.ru/silence:latest
 	@echo "$(OK) Docker image pushed"
 
 .PHONY: release
 release: build-frontend build-backend               ## Release application (bump version, build frontend + backend)
 	@echo "$(INFO) Preparing release..."
-	@uv run bump-my-version bump $(or $(bump),patch)
+	@uv run bump-my-version bump --allow-dirty $(or $(bump),patch)
+	@uv lock
 	@echo "$(OK) Release complete"
 
 
