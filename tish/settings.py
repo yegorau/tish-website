@@ -40,9 +40,10 @@ DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 
 
 ALLOWED_HOSTS = ['*']
+DEFAULT_CSRF_TRUSTED_ORIGINS = 'https://silence.vauhaus.ru' if ENVIRONMENT == 'production' else ''
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
+    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', DEFAULT_CSRF_TRUSTED_ORIGINS).split(',')
     if origin.strip()
 ]
 
