@@ -7,6 +7,7 @@ import type { PageContent } from '../../types/cms';
 import SiteFooter from '../../components/layout/site-footer.vue';
 import SiteHeader from '../../components/layout/site-header.vue';
 import UiContainer from '../../components/ui/ui-container.vue';
+import UiArrow from '../../components/ui/ui-arrow.vue';
 import CabinPhoto from '../../components/cabins/cabin-photo.vue';
 import type { CabinDetailData, ServiceData } from '../../types/cabins';
 
@@ -55,7 +56,7 @@ function formatServicePrice({ price, price_type }: ServiceData) {
     <section class="show-content"><UiContainer><div v-reveal class="content-columns"><div><p class="show-kicker">{{ cmsText(block?.eyebrow, '01 / Внутри') }}</p><h2 class="[overflow-wrap:anywhere]">{{ cmsText(block?.title, 'Пространство') }}<br /><em>{{ cmsText(block?.title_continuation, 'для себя.') }}</em></h2></div><div><p class="long-description">{{ cabin.description || cabin.short_description }}</p><ul class="amenity-list"><li v-for="amenity in cabin.amenities" :key="amenity.slug"><span>{{ amenity.icon }}</span>{{ amenity.name }}</li></ul></div></div></UiContainer></section>
     <section v-if="cabin.services.length" class="show-services"><UiContainer><p class="show-kicker">{{ cmsText(block?.items[0]?.title, '02 / Дополнительно') }}</p><h2 class="[overflow-wrap:anywhere]"><template v-if="cmsText(block?.items[0]?.text)">{{ block?.items[0]?.text }}</template><template v-else>Можно добавить<br /><em>к своему дню.</em></template></h2><div v-reveal class="service-grid"><article v-for="service in cabin.services" :key="service.slug"><h3>{{ service.name }}</h3><p>{{ service.description }}</p><strong>{{ formatServicePrice(service) }}</strong></article></div></UiContainer></section>
     <section v-if="cabin.scenarios.length" class="show-scenarios"><UiContainer><p class="show-kicker">{{ cmsText(block?.items[1]?.title, '03 / Сценарии') }}</p><div v-reveal class="scenario-list"><div v-for="scenario in cabin.scenarios" :key="scenario.slug"><span>0{{ cabin.scenarios.indexOf(scenario) + 1 }}</span><h3>{{ scenario.name }}</h3><p>{{ scenario.short_description }}</p></div></div></UiContainer></section>
-    <section id="inquiry" class="show-cta"><UiContainer><p class="show-kicker">Ваш следующий шаг</p><h2 class="[overflow-wrap:anywhere]">Оставьте заявку<br /><em>на тихий день.</em></h2><p>{{ bookingCopy }}</p><a :href="bookingUrl" class="cta-button">{{ bookingLabel }} <span aria-hidden="true">↗</span></a></UiContainer></section>
+    <section id="inquiry" class="show-cta"><UiContainer><p class="show-kicker">Ваш следующий шаг</p><h2 class="[overflow-wrap:anywhere]">Оставьте заявку<br /><em>на тихий день.</em></h2><p>{{ bookingCopy }}</p><a :href="bookingUrl" class="cta-button">{{ bookingLabel }} <UiArrow /></a></UiContainer></section>
   </main>
   <SiteFooter />
 </template>

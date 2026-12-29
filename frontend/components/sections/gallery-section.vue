@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import type { GalleryImageData } from '../../types/gallery';
 import UiContainer from '../ui/ui-container.vue';
+import UiArrow from '../ui/ui-arrow.vue';
 import UiText from '../ui/ui-text.vue';
 import GalleryMedia from './gallery-media.vue';
 import { cmsHeading, cmsText } from '../../composables/use-cms';
@@ -114,7 +115,7 @@ function endSwipe(event: TouchEvent) {
               aria-haspopup="dialog"
               @click="open(image, $event)"
             >
-              <span aria-hidden="true">↗</span>
+              <span aria-hidden="true"><UiArrow size="1.4rem" /></span>
             </button>
           </div>
           <p class="gallery__title">{{ image.title }}</p>

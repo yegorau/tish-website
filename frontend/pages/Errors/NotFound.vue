@@ -7,6 +7,7 @@ import SiteHead from '../../components/layout/site-head.vue';
 import SiteFooter from '../../components/layout/site-footer.vue';
 import SiteHeader from '../../components/layout/site-header.vue';
 import UiContainer from '../../components/ui/ui-container.vue';
+import UiArrow from '../../components/ui/ui-arrow.vue';
 
 const props = defineProps<{ slug: string; page_content: PageContent }>();
 const { brand } = useCms();
@@ -26,7 +27,7 @@ const secondaryHref = computed(() => cmsHref(block.value?.secondary_cta_url) || 
       <h1>{{ cmsText(block?.title, slug ? 'Кажется, этот' : 'Страница') }}<br /><em>{{ cmsText(block?.title_continuation, slug ? 'домик исчез.' : 'не найдена.') }}</em></h1>
       <p v-if="description">{{ description }}</p>
       <div>
-        <component class="not-found__button" :href="primaryHref" :is="primaryHref === '/cabins/' || primaryHref === '/' ? Link : 'a'" v-bind="externalLinkAttrs(primaryHref)">{{ cmsText(block?.cta_label, 'Вернуться в каталог') }} <span aria-hidden="true">↗</span></component>
+        <component class="not-found__button" :href="primaryHref" :is="primaryHref === '/cabins/' || primaryHref === '/' ? Link : 'a'" v-bind="externalLinkAttrs(primaryHref)">{{ cmsText(block?.cta_label, 'Вернуться в каталог') }} <UiArrow /></component>
         <component class="not-found__link" :href="secondaryHref" :is="secondaryHref === '/' || secondaryHref === '/cabins/' ? Link : 'a'" v-bind="externalLinkAttrs(secondaryHref)">{{ cmsText(block?.secondary_cta_label, 'На главную') }}</component>
       </div>
     </UiContainer>

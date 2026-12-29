@@ -7,6 +7,7 @@ import type { PageContent } from '../../types/cms';
 import SiteFooter from '../../components/layout/site-footer.vue';
 import SiteHeader from '../../components/layout/site-header.vue';
 import UiContainer from '../../components/ui/ui-container.vue';
+import UiArrow from '../../components/ui/ui-arrow.vue';
 import CabinPhoto from '../../components/cabins/cabin-photo.vue';
 import CabinWheel from '../../components/cabins/cabin-wheel.vue';
 import type { CabinCardData } from '../../types/cabins';
@@ -72,7 +73,7 @@ function formatPrice(price: string | null) {
               <CabinPhoto :file-path="cabin.cover?.file_path" :alt="cabin.cover?.alt || cabin.name">
                 <span>{{ cabin.cover?.asset_key || `cabin-${cabin.slug}-cover` }}</span>
               </CabinPhoto>
-              <b aria-hidden="true">↗</b>
+              <b aria-hidden="true"><UiArrow size="1.4rem" /></b>
             </Link>
             <div class="cabin-card__body"><div class="cabin-card__meta"><span>{{ cabin.cabin_type.name }}</span><span>{{ brand }} / {{ cabin.max_guests }}</span></div><h3><Link :href="cabin.url">{{ cabin.name }}</Link></h3><p>{{ cabin.short_description }}</p><dl><div><dt>Гостей</dt><dd>до {{ cabin.max_guests }}</dd></div><div><dt>Площадь</dt><dd>{{ cabin.area_sqm ? `${cabin.area_sqm} м²` : '—' }}</dd></div></dl><ul><li v-for="amenity in cabin.amenities.slice(0, 3)" :key="amenity.slug">{{ amenity.name }}</li></ul><div class="cabin-card__price"><span>{{ formatPrice(cabin.price_from) }}</span><small v-if="cabin.price_is_demo">цена демо</small></div></div>
           </article>

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import type { CabinCardData } from '../../types/cabins';
 import CabinPhoto from './cabin-photo.vue';
+import UiArrow from '../ui/ui-arrow.vue';
 
 import { cmsText } from '../../composables/use-cms';
 import type { PageContentBlock } from '../../types/cms';
@@ -218,7 +219,7 @@ function onKeydown(event: KeyboardEvent) {
             >
               <span class="cabin-wheel__number" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
               <span>{{ cabin.name }}</span>
-              <span class="cabin-wheel__arrow" aria-hidden="true">↗</span>
+              <span class="cabin-wheel__arrow" aria-hidden="true"><UiArrow size="1.3rem" /></span>
             </button>
           </li>
         </ol>
@@ -250,7 +251,7 @@ function onKeydown(event: KeyboardEvent) {
             <li v-for="amenity in selectedCabin.amenities.slice(0, 3)" :key="amenity.slug">{{ amenity.name }}</li>
           </ul>
           <div class="cabin-choice__price-row"><p>{{ formattedPrice }}</p><small v-if="selectedCabin.price_is_demo">цена демо</small></div>
-          <Link class="cabin-choice__button" :href="selectedCabin.url">{{ cmsText(content?.cta_label, 'Подробнее') }} <span aria-hidden="true">↗</span></Link>
+          <Link class="cabin-choice__button" :href="selectedCabin.url">{{ cmsText(content?.cta_label, 'Подробнее') }} <UiArrow /></Link>
         </div>
       </article>
     </div>

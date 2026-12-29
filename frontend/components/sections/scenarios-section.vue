@@ -2,6 +2,7 @@
 import { computed, reactive, ref, useTemplateRef } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import UiContainer from '../ui/ui-container.vue';
+import UiArrow from '../ui/ui-arrow.vue';
 import type { ScenarioListData, ServiceData } from '../../types/cabins';
 import { cmsHeading, cmsText } from '../../composables/use-cms';
 import type { PageContentBlock } from '../../types/cms';
@@ -106,7 +107,7 @@ function formatPrice({ price, price_type }: ServiceData) {
                     <p class="scenario-detail__label">Подходящие домики</p>
                     <ul role="list">
                       <li v-for="cabin in activeScenario.cabins" :key="cabin.slug">
-                        <Link :href="cabin.url">{{ cabin.name }} <span aria-hidden="true">↗</span></Link>
+                        <Link :href="cabin.url">{{ cabin.name }} <UiArrow /></Link>
                       </li>
                     </ul>
                   </div>
